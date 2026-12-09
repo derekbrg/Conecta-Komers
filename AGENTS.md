@@ -29,7 +29,7 @@ opencode mcp list
 openspec new change "user-onboarding"
 ```
 - Reemplaza `"user-onboarding"` por el nombre de tu capability
-- Usa `--store <id>` solo si ya tienes un store registrado (`openspec list --json` te dirá)
+- Usa `--store <id>` si ya tienes un store registrado (`openspec list --json` te dirá)
 - Esto creará automáticamente `.openspec.yaml` y la estructura de cambio
 
 ### 1.2 Verificar que se creó:
@@ -160,7 +160,7 @@ openspec instructions "spec" --change "user-onboarding" --json
 
 **Estructura obligatoria (mapping directo a CONTEXT.MD):**
 ```markdown
-# Spec: user-auth (o capability-path que definas)
+# Spec: user-auth (o capability-path que definyas)
 
 ## Requerimientos MUST (Obligatorios - del CONTEXT.MD)
 Estos deben estar cubiertos 100%. Si falta alguno, detener y definir.
@@ -410,66 +410,69 @@ Si es tu primera vez SPEC para Conecta Komers:
 
 ---
 
-## ❓ ¿Todavía tienes dudas?
+## 📄 Identificadores de Proyecto (Formatos de Header Visual)
 
-Si algo no está claro en estos pasos, dime específicamente en qué punto te atascaste:
-
-- ¿No sabes qué escribir en `proposal.md`?
-- ¿No entiendes cómo mapear los Must del CONTEXT.MD al spec.md?
-- ¿No sabes qué comandos exactos ejecutar?
-- ¿Dudar sobre qué skill invocar para qué tarea?
-
-Te explico ese punto específico en lugar de dejarte con ambigüedad general.
-
----
-
-## 📄 SCP · Headers de Proyecto (Convención de Comentarios)
-
-### Propósito
-Los comentarios de tipo **SCP** (Signoff/Configuration/Project) son bloques estandarizados de documentación que se insertan al principio de archivos críticos para documentar:
-- Qué hace el archivo
-- Flujo de datos relevante
-- Restricciones de seguridad y versionado
-- Advertencias de uso
-
-### Formato Estándar
-
-Todos los archivos SCP deben seguir esta estructura de una sola línea `#`:
+### Formato de Header Estándar
+Los headers de proyecto usan bloques de comentarios con bordes dobles para identificación rápida. El formato estándar que se usa en este proyecto es:
 
 ```
-# ╔════════════════════════════════════════════════════════════════════════╗
-# ║  SCP · <CATEGORÍA>                                                     ║
-# ║  <archivo_entrada> ──► <destino>                                       ║
-# ║  <regla_1>                                                             ║
-# ║  <regla_2>                                                             ║
-# ║  <regla_3>                                                             ║
-# ╚═════════════════════════════════════════════════════════════════════════╝
+# ┌─ IDENTIDAD ──────────────────────────────────────────────────────────────┐
+# │  Entra ID (OIDC) ──► login corporativo                                  │
+# │  LOCAL_LOGIN_ENABLED ──► contraseña local (master siempre puede)        #
+# └──────────────────────────────────────────────────────────────────────────┘ 
 ```
 
-### Archivos Donde Aplicarlo
+### Aplicación en Archivos Críticos
+Cada archivo crítico del proyecto debe iniciar con un header adaptando el contenido del medio (`│`) a su funcionalidad:
 
-| Archivo | Ejemplo Rápido |
-|---------|----------------|
-| `.env` | `# ║  SCP · ENVIRONMENT ──► runtime ──► Nunca versionar ni compartir` |
-| scripts de setup | `# ║  SCP · SETUP ──► .venv ──► OpenCode ──► Desarrollo` |
-| `openspec/config.yaml` | `# ║  SCP · SPEC DRIVEN ──► workflow ──► sin Repository sin causa` |
-| scripts batch/powershell | `# ║  SCP · AUTOMATION ──► scripts ──► No ejecutar prod sin revisar` |
+#### `.env` (configuración de entorno):
+```
+# ┌─ CONFIG DE ENTORNO ─────────────────────────────────────────────────────┐
+# │  .env ──► backend/src/app.py ──► runtime                              │
+# │  No versionar · No compartir · Sin secrets en logs ni docs            │
+# └─────────────────────────────────────────────────────────────────────────┘
+```
+
+#### `.gitignore` (configuración de versionado):
+```
+# ┌─ IGNORE GIT ──────────────────────────────────────────────────────────┐
+# │  Excluye .venv/, __pycache__, dist/ - NUNCA prod secrets             │
+# │  Flujo: git ──► versionado controlado ──► despliegue seguro           │
+# └─────────────────────────────────────────────────────────────────────────┘
+```
+
+#### `openspec/config.yaml` (configuración OpenSpec):
+```
+# ┌─ SPEC DRIVEN ─────────────────────────────────────────────────────────┐
+# │  schema: spec-driven ──► workflow definido ──► sin Repository sin causa│
+# │  Reglas: anti-sobreingeniería, PostgreSQL 13+, migraciones Django      │
+# └─────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Scripts de setup/despliegue:
+```
+# ┌─ SETUP/DESPLIEGUE ────────────────────────────────────────────────────┐
+# │  .venv ──► OpenCode ──► desarrollo                                    │
+# │  - No ejecutar en producción sin supervisión                         │
+# │  - Revisar AGENTS.md para roles y skills                             │
+# └─────────────────────────────────────────────────────────────────────────┘
+```
 
 ### Cómo Agregarlo
 
-1. Copiar el patrón desde `C:\conkom\SCP-HEADER.md`
-2. Adaptar el texto del medio (`║`) al archivo específico
-3. Pegar **obligatoriamente en la línea 1** del archivo
-4. Desarrollar el contenido del archivo después del header
-5. Nunca commitear `.env` con secrets aunque tengan el header
+1. **Copiar** la estructura superior e inferior (`╔` `═` `╗` `║` `╚` `╝`)
+2. **Adaptar** el contenido del medio (`│`) al archivo específico
+3. **Pegar** obligatoriamente en la **línea 1** del archivo
+4. **Desarrollar** el contenido del archivo después del header
+5. **Nunca** commitear `.env` con secrets en texto plano aunque tengan el header
 
 ### Checklist Rápido Antes de Commit
 
-- [ ] Header SCP en línea 1 del archivo
-- [ ] Caracteres Unicode `╔` `║` `╚` se ven bien (fuente monospace)
-- [ ] Texto del medio es conciso (máximo 2 líneas visibles)
+- [ ] Header en línea 1 del archivo
+- [ ] Bordes `╔` `╗` `╚` `╝` se ven bien (fuente monospace recomendada: Consolas, Fira Code)
+- [ ] Texto del medio es conciso (máximo 2-3 líneas visibles en el `│`)
 - [ ] No hay secrets en texto plano después del header
-- [ ] Header relevante al tipo de archivo
+- [ ] Header es relevante y preciso para el tipo de archivo
 
 ### Errores Comunes
 
@@ -477,51 +480,25 @@ Todos los archivos SCP deben seguir esta estructura de una sola línea `#`:
 |-------|----------|-------------|
 | Header en línea distinta a 1 | Rompe auto-detección de tools | Siempre línea 1 |
 | Caracteres raros en terminal | Fuente no soporta Unicode | Usar fuente monospace (Consolas, Fira Code) |
-| Header muy largo | Oculta contenido del archivo | Máximo 3-4 líneas en el bloque `║` |
-| Usar header para eximir reglas | Pensa que "ya está documentado" | El header es recordatorio, no exención |
+| Bordes mal alineados | Espacios de más o de menos en `┐` `┘` | Revisar que la cantidad de `─` coincida con el contenido |
+| Usar header para eximir reglas | Pensa que "ya está documentado" | El header es recordatorio visual, no exención técnica |
 
-### Ejemplos Reales por Archivo
+### Ejemplo Rápido en el Flujo SDD
 
-#### `.env` (desarrollo local):
-```
-# ╔════════════════════════════════════════════════════════════════════════╗
-# ║  SCP · ENVIRONMENT ──► runtime ──► NO versionar · NO compartir          ║
-# ║  - Usar variables sistema en prod                                       ║
-# ║  - Desarrollador: nunca compartir vía email/git                         ║
-# ╚════════════════════════════════════════════════════════════════════════╝
-DEBUG=True
-DATABASE_URL=postgres://...
-```
+Al crear un nuevo cambio OpenSpec y el archivo `.env` asociado:
 
-#### `.gitignore` (este archivo):
-```
-# ╔═════════════════════════════════════════════════════════════════════════╗
-# ║  SCP · CONFIG GIT ──► versionado controlado ──► excluye entornos        ║
-# ║  - .venv/, __pycache__, dist/ - NUNCA prod secrets                      ║
-# ╚═════════════════════════════════════════════════════════════════════════╝
-# (resto del contenido)
-```
-
-#### Scripts de setup:
-```
-# ╔═════════════════════════════════════════════════════════════════════════╗
-# ║  SCP · SETUP ──► .venv ──► OpenCode ──► desarrollo                     ║
-# ║  - No ejecutar en producción sin supervisión                            ║
-# ║  - Revisar SCP-HEADER.md para reglas completas                         ║
-# ╚═════════════════════════════════════════════════════════════════════════╝
-python -m venv .venv
-```
-
----
-
-### Recordatorio en el Flujo SDD
-
-Durante la fase **SPEC**, cuando vayas a crear o modificar archivos de configuración:
-
-1. ¿Es un archivo `.env`, `.gitignore`, script, o config Python?
-2. Si sí → Agregar header SCP automáticamente (copiar de SCP-HEADER.md)
-3. Desarrollar contenido después
-4. Ejecutar `security-review` sobre el archivo modificado antes de commit
+1. **SPEC Phase**: `openspec new change "user-onboarding"`
+2. **Crear `.env`** con header:
+   ```
+   # ┌─ CONFIG DE ENTORNO ─────────────────────────────────────────────────────┐
+   # │  .env ──► backend/src/app.py ──► runtime                            │
+   # │  No versionar · No compartir · Sin secrets en logs ni docs           │
+   # └─────────────────────────────────────────────────────────────────────────┘
+   DEBUG=True
+   DATABASE_URL=postgres://...
+   ```
+3. **Verificar** que header se ve bien con `git diff` o editor
+4. **Commit** después de ejecutar `security-review` sobre el `.env` (aunque tenga header)
 
 ---
 # Conecta Komers - SDD Workflow
@@ -530,12 +507,4 @@ Fuente de verdad: `CONTEXT.MD` (17 Must/Should/Could)
 OpenSpec raíz: `C:\conkom\openspec\`
 Entorno Python: `C:\conkom\.venv`
 AGENTS.md: Reglas de instrucciones por fase (SPEC → IMPLEMENT → CLOSE)
-SCP-HEADER.md: Referencia completa de formato de comentarios SCP
-
----
-# Conecta Komers - SDD Workflow
-
-Fuente de verdad: `CONTEXT.MD` (17 Must/Should/Could)
-OpenSpec raíz: `C:\conkom\openspec\`
-Entorno Python: `C:\conkom\.venv`
-AGENTS.md: Reglas de instrucciones por fase (SPEC → IMPLEMENT → CLOSE)
+Identificadores de Proyecto: Formatos de header visual para archivos críticos
