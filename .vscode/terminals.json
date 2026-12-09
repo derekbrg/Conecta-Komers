@@ -1,0 +1,33 @@
+{
+  "autorun": true,
+  "autokill": true,
+  "terminals": [
+    {
+      "name": "Backend",
+      "description": "python backend\\src\\app.py",
+      "icon": "server",
+      "color": "terminal.ansiGreen",
+      "cwd": "./backend/src",
+      "shellPath": "C:/Windows/System32/cmd.exe",
+      "shellArgs": []
+    },
+    {
+      "name": "Pruebas",
+      "description": "python -m pytest tests\\unit -q",
+      "icon": "beaker",
+      "color": "terminal.ansiCyan",
+      "cwd": "./",
+      "shellPath": "C:/Windows/System32/cmd.exe",
+      "shellArgs": []
+    },
+    {
+      "name": "Git",
+      "description": "Git Bash",
+      "icon": "git-branch",
+      "color": "terminal.ansiYellow",
+      "cwd": "./",
+      "shellPath": "C:/Program Files/Git/bin/bash.exe",
+      "shellArgs": ["--login", "-i"]
+    }
+  ]
+}
