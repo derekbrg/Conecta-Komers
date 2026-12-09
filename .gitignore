@@ -1,3 +1,9 @@
+# ╔════════════════════════════════════════════════════════════════════════╗
+# ║  SCP · CONFIGURACIÓN GLOBAL GIT                                         ║
+# ║  .gitignore ──► git ──► versionado controlado                          ║
+# ║  Excluye entornos, bytecode, builds - NUNCA prod secrets                ║
+# ╚════════════════════════════════════════════════════════════════════════╝
+
 # Python
 # Bytecode files
 *.py[cod]
@@ -20,3 +26,4 @@ venv/
 *.lock
 # Node
 node_modules/
+```
