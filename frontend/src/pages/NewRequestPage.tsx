@@ -40,7 +40,10 @@ export function NewRequestPage() {
         postal_code: form.postal_code,
         budget: form.budget || null,
       });
-      navigate("/requests", { replace: true });
+      navigate("/requests", {
+        replace: true,
+        state: { toast: "Solicitud publicada" },
+      });
     } catch {
       setError("No se pudo crear la solicitud.");
     } finally {
@@ -49,56 +52,58 @@ export function NewRequestPage() {
   }
 
   return (
-    <div className="mx-auto max-w-lg card">
-      <h1 className="mb-4 text-xl font-semibold">Nueva solicitud</h1>
-      <form onSubmit={handleSubmit}>
-        <div className="mb-4">
-          <label className="label" htmlFor="category">
-            Categoría
-          </label>
-          <select
-            id="category"
-            className="field"
-            value={form.category}
-            onChange={(e) => update("category", e.target.value)}
+    <div className="mx-auto max-w-lg">
+      <div className="card">
+        <h1 className="mb-4 font-display text-title text-ink">Nueva solicitud</h1>
+        <form onSubmit={handleSubmit}>
+          <div className="mb-4">
+            <label className="label" htmlFor="category">
+              Categoría
+            </label>
+            <select
+              id="category"
+              className="field"
+              value={form.category}
+              onChange={(e) => update("category", e.target.value)}
+              required
+            >
+              <option value="">Selecciona…</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Input
+            label="Descripción"
+            value={form.description}
+            onChange={(e) => update("description", e.target.value)}
             required
-          >
-            <option value="">Selecciona…</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <Input
-          label="Descripción"
-          value={form.description}
-          onChange={(e) => update("description", e.target.value)}
-          required
-        />
-        <Input
-          label="Dirección"
-          value={form.address}
-          onChange={(e) => update("address", e.target.value)}
-          required
-        />
-        <Input
-          label="Código postal"
-          value={form.postal_code}
-          onChange={(e) => update("postal_code", e.target.value)}
-          required
-        />
-        <Input
-          label="Presupuesto (opcional)"
-          value={form.budget}
-          onChange={(e) => update("budget", e.target.value)}
-        />
-        {error ? <p className="mb-4 text-sm text-red-600">{error}</p> : null}
-        <Button type="submit" disabled={submitting}>
-          {submitting ? "Creando…" : "Publicar solicitud"}
-        </Button>
-      </form>
+          />
+          <Input
+            label="Dirección"
+            value={form.address}
+            onChange={(e) => update("address", e.target.value)}
+            required
+          />
+          <Input
+            label="Código postal"
+            value={form.postal_code}
+            onChange={(e) => update("postal_code", e.target.value)}
+            required
+          />
+          <Input
+            label="Presupuesto (opcional)"
+            value={form.budget}
+            onChange={(e) => update("budget", e.target.value)}
+          />
+          {error ? <p className="mb-4 text-meta text-danger">{error}</p> : null}
+          <Button type="submit" disabled={submitting}>
+            {submitting ? "Creando…" : "Publicar solicitud"}
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }

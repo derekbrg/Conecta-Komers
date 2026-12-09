@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import type { Category, Paginated } from "../api/types";
 import { Button } from "../components/Button";
+import { Card } from "../components/Card";
+import { StatusDot } from "../components/StatusDot";
 
 interface Verification {
   id: string;
@@ -32,7 +34,9 @@ export function AdminPage() {
   async function review(id: string, action: "approve" | "reject") {
     setError("");
     try {
-      await api.post(`/verifications/${id}/${action}/`, { reason: "Revisión administrativa" });
+      await api.post(`/verifications/${id}/${action}/`, {
+        reason: "Revisión administrativa",
+      });
       await load();
     } catch {
       setError("No se pudo procesar la verificación.");
@@ -54,23 +58,25 @@ export function AdminPage() {
 
   return (
     <section className="space-y-6">
-      <h1 className="text-xl font-semibold">Administración</h1>
-      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      <h1 className="font-display text-title text-ink">Administración</h1>
+      {error ? <p className="text-meta text-danger">{error}</p> : null}
 
-      <div className="card">
-        <h2 className="mb-3 text-lg font-semibold">Verificaciones</h2>
+      <Card>
+        <h2 className="mb-3 font-display text-title text-ink">Verificaciones</h2>
         {verifications.length === 0 ? (
-          <p className="text-sm text-slate-500">Sin verificaciones pendientes.</p>
+          <p className="text-body text-ink-2">Sin verificaciones pendientes.</p>
         ) : (
           <ul className="space-y-3">
             {verifications.map((verification) => (
               <li
                 key={verification.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 p-3"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-action border border-line p-3"
               >
-                <span className="text-sm">
-                  {verification.worker_email} · {verification.document_type} ·{" "}
-                  {verification.status}
+                <span className="min-w-0 break-words text-body text-ink">
+                  {verification.worker_email} · {verification.document_type}
+                  <span className="ml-2 inline-block">
+                    <StatusDot status={verification.status} />
+                  </span>
                 </span>
                 <div className="flex gap-2">
                   <Button onClick={() => review(verification.id, "approve")}>
@@ -87,10 +93,10 @@ export function AdminPage() {
             ))}
           </ul>
         )}
-      </div>
+      </Card>
 
-      <div className="card">
-        <h2 className="mb-3 text-lg font-semibold">Categorías</h2>
+      <Card>
+        <h2 className="mb-3 font-display text-title text-ink">Categorías</h2>
         <form className="mb-4 flex flex-wrap items-end gap-2" onSubmit={createCategory}>
           <div>
             <label className="label" htmlFor="category-name">
@@ -105,12 +111,12 @@ export function AdminPage() {
           </div>
           <Button type="submit">Agregar</Button>
         </form>
-        <ul className="list-disc pl-5 text-sm text-slate-600">
+        <ul className="list-disc pl-5 text-body text-ink-2">
           {categories.map((category) => (
             <li key={category.id}>{category.name}</li>
           ))}
         </ul>
-      </div>
+      </Card>
     </section>
   );
 }

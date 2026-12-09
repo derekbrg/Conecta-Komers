@@ -24,6 +24,7 @@ interface AuthContextValue {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
+  loginWithGoogle: (idToken: string, rol?: "cliente" | "trabajador") => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => void;
 }
@@ -56,6 +57,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(me.data);
   }, []);
 
+  const loginWithGoogle = useCallback(
+    async (idToken: string, rol?: "cliente" | "trabajador") => {
+      const { data } = await api.post<{ tokens: TokenPair }>("/auth/google/", {
+        id_token: idToken,
+        rol,
+      });
+      storeTokens(data.tokens);
+      const me = await api.get<User>("/users/me/");
+      setUser(me.data);
+    },
+    [],
+  );
+
   const register = useCallback(async (payload: RegisterPayload) => {
     const { data } = await api.post<{ user: User; tokens: TokenPair }>(
       "/auth/register/",
@@ -71,8 +85,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, register, logout }),
-    [user, loading, login, register, logout],
+    () => ({ user, loading, login, loginWithGoogle, register, logout }),
+    [user, loading, login, loginWithGoogle, register, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

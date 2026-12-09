@@ -4,6 +4,7 @@ import { useAuth } from "./auth/AuthContext";
 import { Layout } from "./components/Layout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AdminPage } from "./pages/AdminPage";
+import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NewRequestPage } from "./pages/NewRequestPage";
 import { RegisterPage } from "./pages/RegisterPage";
@@ -12,7 +13,7 @@ import { RequestsPage } from "./pages/RequestsPage";
 
 function PublicOnly({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
-  if (loading) return <p className="p-6 text-sm text-slate-500">Cargando…</p>;
+  if (loading) return <p className="p-6 text-body text-ink-2">Cargando…</p>;
   if (user) return <Navigate to="/requests" replace />;
   return <>{children}</>;
 }
@@ -23,10 +24,18 @@ function AdminOnly({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+function LandingRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return <p className="p-6 text-body text-ink-2">Cargando…</p>;
+  if (user) return <Navigate to="/requests" replace />;
+  return <LandingPage />;
+}
+
 export default function App() {
   return (
     <Layout>
       <Routes>
+        <Route path="/" element={<LandingRoute />} />
         <Route
           path="/login"
           element={
@@ -77,7 +86,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        <Route path="*" element={<Navigate to="/requests" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>
   );

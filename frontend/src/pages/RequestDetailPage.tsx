@@ -1,149 +1,485 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "../api/client";
-import type { Bid, Paginated, ServiceRequest } from "../api/types";
+import type {
+  Bid,
+  Paginated,
+  Rating,
+  Service,
+  ServiceRequest,
+} from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { Button } from "../components/Button";
+import { Card } from "../components/Card";
+import { CheckIcon } from "../components/CheckIcon";
+import { ErrorState } from "../components/ErrorState";
 import { Input } from "../components/Input";
+import { StatusDot } from "../components/StatusDot";
 
-const statusLabels: Record<string, string> = {
-  pending: "Pendiente",
-  active: "Activa",
-  assigned: "Asignada",
-  cancelled: "Cancelada",
-  accepted: "Aceptada",
-  rejected: "Rechazada",
-  withdrawn: "Retirada",
-};
+const STAGES = ["Publicada", "Propuestas", "Asignada", "Completada", "Calificada"];
+
+function Stepper({ current }: { current: number }) {
+  return (
+    <div aria-label="Etapas del servicio">
+      <div className="flex items-center">
+        {STAGES.map((label, index) => {
+          const done = index < current;
+          const active = index === current;
+          return (
+            <div key={label} className="flex flex-1 items-center last:flex-none">
+              <span
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-pill text-meta font-bold transition-colors duration-500 ${
+                  done || active
+                    ? "bg-action text-white"
+                    : "bg-violet-soft text-violet-strong"
+                } ${active ? "stage-active" : ""}`}
+              >
+                {done ? <CheckIcon size={14} /> : index + 1}
+              </span>
+              {index < STAGES.length - 1 ? (
+                <span className="mx-1 h-1 flex-1 overflow-hidden rounded-pill bg-violet-soft">
+                  <span
+                    className="block h-full rounded-pill bg-violet transition-all duration-500"
+                    style={{ width: index < current ? "100%" : "0%" }}
+                  />
+                </span>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <p className="text-meta font-semibold text-ink">
+          Etapa {current + 1}: {STAGES[current]}
+        </p>
+        <p className="hidden text-meta text-ink-2 sm:block">
+          {STAGES.join(" → ")}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 export function RequestDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const [request, setRequest] = useState<ServiceRequest | null>(null);
   const [bids, setBids] = useState<Bid[]>([]);
-  const [price, setPrice] = useState("");
-  const [description, setDescription] = useState("");
-  const [error, setError] = useState("");
+  const [service, setService] = useState<Service | null>(null);
+  const [ratings, setRatings] = useState<Rating[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [acting, setActing] = useState<string | null>(null);
+  const [price, setPrice] = useState("");
+  const [offer, setOffer] = useState("");
+  const [score, setScore] = useState(5);
+  const [comment, setComment] = useState("");
 
   const load = useCallback(async () => {
     if (!id) return;
-    const [requestResponse, bidsResponse] = await Promise.all([
-      api.get<ServiceRequest>(`/requests/${id}/`),
-      api.get<Paginated<Bid>>("/bids/", { params: { request: id } }),
-    ]);
-    setRequest(requestResponse.data);
-    setBids(bidsResponse.data.results);
-    setLoading(false);
+    setLoading(true);
+    setError("");
+    try {
+      const [requestResponse, bidsResponse, servicesResponse, ratingsResponse] =
+        await Promise.all([
+          api.get<ServiceRequest>(`/requests/${id}/`),
+          api.get<Paginated<Bid>>("/bids/", { params: { request: id } }),
+          api.get<Paginated<Service>>("/services/"),
+          api.get<Paginated<Rating>>("/ratings/"),
+        ]);
+      const found =
+        servicesResponse.data.results.find((item) => item.request === id) ?? null;
+      setRequest(requestResponse.data);
+      setBids(bidsResponse.data.results);
+      setService(found);
+      setRatings(
+        found
+          ? ratingsResponse.data.results.filter((item) => item.service === found.id)
+          : [],
+      );
+    } catch {
+      setError("No pudimos cargar la solicitud.");
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  async function submitBid(event: FormEvent) {
-    event.preventDefault();
-    setError("");
-    try {
-      await api.post("/bids/", {
-        request: id,
-        price,
-        offer_description: description,
-      });
-      setPrice("");
-      setDescription("");
-      await load();
-    } catch {
-      setError("No se pudo enviar la postulación (¿ya tienes un servicio activo?).");
-    }
-  }
+  const stage = useMemo(() => {
+    if (service?.status === "completed" && ratings.length >= 2) return 4;
+    if (service?.status === "completed") return 3;
+    if (service) return 2;
+    if (bids.length > 0) return 1;
+    return 0;
+  }, [service, ratings.length, bids.length]);
 
-  async function acceptBid(bidId: string) {
-    setError("");
-    try {
-      await api.post(`/bids/${bidId}/accept/`);
-      await load();
-    } catch {
-      setError("No se pudo aceptar la postulación.");
-    }
-  }
+  const isClient = !!user && request?.client === user.id;
+  const myBid = bids.find((bid) => bid.worker === user?.id);
+  const serviceActive = service?.status === "assigned";
+  const serviceCompleted = service?.status === "completed";
+  const myRating = ratings.find((item) => item.rater === user?.id);
+  const counterpartId =
+    service && user
+      ? user.id === request?.client
+        ? service.worker
+        : request?.client
+      : null;
 
-  if (loading) return <p className="text-sm text-slate-500">Cargando…</p>;
-  if (!request) return <p className="text-sm text-slate-500">No encontrada.</p>;
-
-  const isOwner = user?.id === request.client;
   const canBid =
     user?.rol === "trabajador" &&
-    (request.status === "pending" || request.status === "active");
+    !service &&
+    !myBid &&
+    (request?.status === "pending" || request?.status === "active");
+
+  async function act(key: string, action: () => Promise<unknown>) {
+    setActing(key);
+    setActionError("");
+    try {
+      await action();
+      await load();
+    } catch {
+      setActionError("No se pudo completar la acción.");
+    } finally {
+      setActing(null);
+    }
+  }
+
+  function guidance() {
+    if (!request) return { title: "", body: "" };
+    if (request.status === "cancelled") {
+      return {
+        title: "Solicitud cancelada",
+        body: "Esta solicitud ya no admite más acciones.",
+      };
+    }
+    if (serviceCompleted) {
+      if (ratings.length >= 2) {
+        return {
+          title: "Servicio cerrado",
+          body: "Ambas calificaciones están registradas. El ciclo terminó.",
+        };
+      }
+      if (myRating) {
+        return {
+          title: "Calificación enviada",
+          body: "Esperando la calificación de la contraparte.",
+        };
+      }
+      return {
+        title: "Califica el servicio",
+        body: "El servicio está completado. Califica a la contraparte de 1 a 5.",
+      };
+    }
+    if (service) {
+      return isClient
+        ? {
+            title: "Servicio asignado",
+            body: `Trabajador: ${service.worker_email}. Puede marcarlo completado al terminar.`,
+          }
+        : {
+            title: "Tienes un servicio activo",
+            body: "Márcalo completado cuando termines el trabajo.",
+          };
+    }
+    if (bids.length > 0) {
+      return isClient
+        ? {
+            title: `${bids.length} ${bids.length === 1 ? "propuesta" : "propuestas"}`,
+            body: "Elige una postulación para asignar el servicio.",
+          }
+        : {
+            title: "Hay propuestas",
+            body: "Puedes enviar tu postulación con una cotización.",
+          };
+    }
+    return isClient
+      ? {
+          title: "Solicitud publicada",
+          body: "Esperando postulaciones de trabajadores.",
+        }
+      : {
+          title: "Aún no hay propuestas",
+          body: "Puedes ser el primero en postularte.",
+        };
+  }
+
+  function submitBid(event: FormEvent) {
+    event.preventDefault();
+    act("bid", () =>
+      api.post("/bids/", {
+        request: id,
+        price,
+        offer_description: offer,
+      }),
+    ).then(() => {
+      setPrice("");
+      setOffer("");
+    });
+  }
+
+  function submitRating(event: FormEvent) {
+    event.preventDefault();
+    if (!service || !counterpartId) return;
+    act("rate", () =>
+      api.post("/ratings/", {
+        service: service.id,
+        rated_user: counterpartId,
+        score,
+        comment,
+      }),
+    ).then(() => setComment(""));
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-3">
+        <div className="skeleton h-48" />
+        <div className="skeleton h-32" />
+      </div>
+    );
+  }
+  if (error) return <ErrorState message={error} onRetry={load} />;
+  if (!request) return <p className="text-body text-ink-2">No encontrada.</p>;
+
+  const info = guidance();
+  const serviceLabel =
+    service?.status === "assigned"
+      ? "Asignado"
+      : service?.status === "completed"
+        ? "Completado"
+        : service?.status === "cancelled"
+          ? "Cancelado"
+          : null;
 
   return (
-    <section className="space-y-5">
-      <div className="card">
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-xl font-semibold">{request.description}</h1>
-          <span className="rounded-full bg-slate-100 px-2 py-1 text-xs">
-            {statusLabels[request.status] ?? request.status}
+    <section className="animate-enter space-y-5">
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-meta font-semibold uppercase tracking-wide text-ink-2">
+            {request.status === "cancelled" ? "Cancelada" : "Solicitud"}
+          </span>
+          <StatusDot status={request.status} />
+        </div>
+        <h1 className="mt-1 font-display text-[1.75rem] leading-tight text-ink">
+          {request.description}
+        </h1>
+        <p className="mt-1 break-words text-body text-ink-2">
+          {request.address} · <span className="font-mono">CP {request.postal_code}</span>
+        </p>
+        <p className="break-words text-meta text-ink-2">
+          Cliente: {request.client_email}
+        </p>
+        {request.budget ? (
+          <p className="text-meta text-ink-2">Presupuesto: ${request.budget}</p>
+        ) : null}
+        <div className="mt-5">
+          <Stepper current={stage} />
+        </div>
+      </Card>
+
+      <div
+        key={stage}
+        role="status"
+        className="animate-enter rounded-card border border-violet/30 bg-violet-soft/60 p-4"
+      >
+        <p className="font-display text-title text-ink">{info.title}</p>
+        <p className="mt-1 text-body text-ink-2">{info.body}</p>
+      </div>
+
+      {actionError ? (
+        <p role="alert" className="text-meta text-danger">
+          {actionError}
+        </p>
+      ) : null}
+
+      <Card>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-display text-title text-ink">Postulaciones</h2>
+          <span className="rounded-pill bg-violet-soft px-3 py-1 text-meta font-semibold text-violet-strong">
+            {bids.length}
           </span>
         </div>
-        <p className="mt-2 text-sm text-slate-600">
-          {request.address} · CP {request.postal_code}
-        </p>
-        <p className="text-sm text-slate-600">Cliente: {request.client_email}</p>
-        {request.budget ? (
-          <p className="text-sm text-slate-600">Presupuesto: ${request.budget}</p>
-        ) : null}
-      </div>
-
-      {error ? <p className="text-sm text-red-600">{error}</p> : null}
-
-      <div className="card">
-        <h2 className="mb-3 text-lg font-semibold">Postulaciones</h2>
         {bids.length === 0 ? (
-          <p className="text-sm text-slate-500">Aún no hay postulaciones.</p>
+          <p className="text-body text-ink-2">Aún no hay postulaciones.</p>
         ) : (
-          <ul className="space-y-3">
-            {bids.map((bid) => (
-              <li
-                key={bid.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 p-3"
-              >
-                <div>
-                  <p className="text-sm font-medium">
-                    {bid.worker_email} · ${bid.price}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {bid.offer_description}
-                  </p>
-                  <p className="text-xs text-slate-400">
-                    {statusLabels[bid.status] ?? bid.status}
-                  </p>
-                </div>
-                {isOwner && bid.status === "pending" ? (
-                  <Button onClick={() => acceptBid(bid.id)}>Aceptar</Button>
-                ) : null}
-              </li>
-            ))}
+          <ul className="stagger space-y-3">
+            {bids.map((bid) => {
+              const isAccepted = bid.status === "accepted";
+              return (
+                <li
+                  key={bid.id}
+                  className={`rounded-card border p-4 transition ${
+                    isAccepted
+                      ? "border-mint bg-mint-soft/40"
+                      : "border-line bg-surface"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="break-words text-body font-semibold text-ink">
+                          {bid.worker_email}
+                        </p>
+                        <StatusDot status={bid.status} />
+                      </div>
+                      <p className="mt-1 font-display text-[1.75rem] leading-none text-ink">
+                        ${bid.price}
+                      </p>
+                      <p className="mt-1 break-words text-meta text-ink-2">
+                        {bid.offer_description}
+                      </p>
+                    </div>
+                    {isClient && bid.status === "pending" && !service ? (
+                      <Button
+                        loading={acting === `accept-${bid.id}`}
+                        onClick={() =>
+                          act(`accept-${bid.id}`, () =>
+                            api.post(`/bids/${bid.id}/accept/`),
+                          )
+                        }
+                      >
+                        Aceptar y asignar
+                      </Button>
+                    ) : null}
+                    {isAccepted ? (
+                      <span className="rounded-pill bg-mint px-3 py-1 text-meta font-semibold text-ink">
+                        Asignada
+                      </span>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
-      </div>
+      </Card>
 
       {canBid ? (
-        <form className="card" onSubmit={submitBid}>
-          <h2 className="mb-3 text-lg font-semibold">Enviar postulación</h2>
-          <Input
-            label="Precio"
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            required
-          />
-          <Input
-            label="Descripción de la oferta"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            required
-          />
-          <Button type="submit">Enviar</Button>
-        </form>
+        <Card>
+          <form onSubmit={submitBid}>
+            <h2 className="mb-1 font-display text-title text-ink">
+              Enviar postulación
+            </h2>
+            <p className="mb-4 text-meta text-ink-2">
+              Propón un precio y explica qué incluye tu oferta.
+            </p>
+            <Input
+              label="Precio"
+              inputMode="decimal"
+              value={price}
+              onChange={(event) => setPrice(event.target.value)}
+              required
+            />
+            <Input
+              label="Descripción de la oferta"
+              value={offer}
+              onChange={(event) => setOffer(event.target.value)}
+              required
+            />
+            <Button type="submit" loading={acting === "bid"}>
+              {acting === "bid" ? "Enviando…" : "Enviar postulación"}
+            </Button>
+          </form>
+        </Card>
+      ) : null}
+
+      {service ? (
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-meta font-semibold uppercase tracking-wide text-ink-2">
+                Servicio
+              </p>
+              <p className="font-display text-title text-ink">{serviceLabel}</p>
+              <p className="mt-1 break-words text-meta text-ink-2">
+                {service.worker_email} · {service.client_email}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {isClient && serviceActive ? (
+                <Button
+                  variant="danger"
+                  loading={acting === "cancel"}
+                  onClick={() =>
+                    act("cancel", () =>
+                      api.post(`/services/${service.id}/cancel/`),
+                    )
+                  }
+                >
+                  Cancelar servicio
+                </Button>
+              ) : null}
+              {user?.id === service.worker && serviceActive ? (
+                <Button
+                  loading={acting === "complete"}
+                  onClick={() =>
+                    act("complete", () =>
+                      api.post(`/services/${service.id}/complete/`),
+                    )
+                  }
+                >
+                  Marcar completado
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        </Card>
+      ) : null}
+
+      {serviceCompleted ? (
+        <Card>
+          <h2 className="mb-1 font-display text-title text-ink">Calificación</h2>
+          {ratings.length >= 2 ? (
+            <p className="text-body text-ink-2">
+              Servicio cerrado con ambas calificaciones.
+            </p>
+          ) : myRating ? (
+            <p className="text-body text-ink-2">
+              Ya calificaste este servicio. Esperando la calificación de la
+              contraparte.
+            </p>
+          ) : (
+            <form onSubmit={submitRating}>
+              <p className="mb-3 text-meta text-ink-2">
+                Califica a la contraparte de 1 a 5.
+              </p>
+              <div
+                className="mb-4 flex gap-2"
+                role="radiogroup"
+                aria-label="Calificación"
+              >
+                {[1, 2, 3, 4, 5].map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={score === value}
+                    onClick={() => setScore(value)}
+                    className={`h-11 w-11 rounded-pill border text-body font-semibold transition ${
+                      score === value
+                        ? "border-action bg-action text-white"
+                        : "border-line bg-surface text-ink-2 hover:bg-violet-soft"
+                    }`}
+                  >
+                    {value}
+                  </button>
+                ))}
+              </div>
+              <Input
+                label="Comentario (opcional)"
+                value={comment}
+                onChange={(event) => setComment(event.target.value)}
+              />
+              <Button type="submit" loading={acting === "rate"}>
+                Enviar calificación
+              </Button>
+            </form>
+          )}
+        </Card>
       ) : null}
     </section>
   );

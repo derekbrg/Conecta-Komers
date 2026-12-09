@@ -1,0 +1,6 @@
+# ┌─ SEO ───────────────────────────────────────────────────────────────────┐
+# │  Permite la indexación de la landing pública                            │
+# │  Sin sitemap hasta contar con el dominio de producción                  │
+# └─────────────────────────────────────────────────────────────────────────┘
+User-agent: *
+Allow: /

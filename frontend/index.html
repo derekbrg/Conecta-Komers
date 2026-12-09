@@ -1,10 +1,47 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <meta
+      name="description"
+      content="Conecta Komers facilita la búsqueda de profesionales de oficio en México. Publica solicitudes, recibe cotizaciones y encuentra trabajadores para tus necesidades."
+    />
+    <meta name="theme-color" content="#7656D6" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_MX" />
+    <meta
+      property="og:title"
+      content="Conecta Komers — Encuentra profesionales de oficio en México"
+    />
+    <meta
+      property="og:description"
+      content="Publica lo que necesitas, recibe cotizaciones de profesionales de tu zona y elige con quién trabajar."
+    />
+    <meta property="og:image" content="/og-conecta-komers.webp" />
+    <meta property="og:image:width" content="1400" />
+    <meta property="og:image:height" content="934" />
+    <meta
+      property="og:image:alt"
+      content="Técnico revisando una instalación eléctrica"
+    />
+    <meta property="og:site_name" content="Conecta Komers" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Conecta Komers — Encuentra profesionales de oficio en México</title>
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem("conkom.theme");
+          var dark = stored
+            ? stored === "dark"
+            : window.matchMedia("(prefers-color-scheme: dark)").matches;
+          if (dark) document.documentElement.classList.add("dark");
+        } catch (error) {
+          /* sin preferencia disponible */
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

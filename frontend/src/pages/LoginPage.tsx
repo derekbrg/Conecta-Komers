@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { AuthShell } from "../components/AuthShell";
 import { Button } from "../components/Button";
+import { GoogleAuthButton } from "../components/GoogleAuthButton";
 import { Input } from "../components/Input";
 
 export function LoginPage() {
@@ -9,6 +11,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -20,44 +23,65 @@ export function LoginPage() {
       await login(email, password);
       navigate("/requests", { replace: true });
     } catch {
-      setError("Credenciales inválidas.");
+      setError("Credenciales inválidas. Revisa tu email y contraseña.");
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <div className="mx-auto mt-12 max-w-sm card">
-      <h1 className="mb-1 text-xl font-semibold">Iniciar sesión</h1>
-      <p className="mb-6 text-sm text-slate-500">
-        Accede con tu email y contraseña.
-      </p>
+    <AuthShell
+      title="Iniciar sesión"
+      subtitle="Accede para publicar o encontrar trabajo."
+    >
       <form onSubmit={handleSubmit}>
         <Input
           label="Email"
           type="email"
+          autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
         />
         <Input
           label="Contraseña"
-          type="password"
+          type={showPassword ? "text" : "password"}
+          autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
+          trailing={
+            <button
+              type="button"
+              className="inline-flex min-h-[44px] items-center rounded-input px-2 text-meta text-ink-2 hover:text-ink"
+              onClick={() => setShowPassword((value) => !value)}
+              aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+            >
+              {showPassword ? "Ocultar" : "Mostrar"}
+            </button>
+          }
         />
-        {error ? <p className="mb-4 text-sm text-red-600">{error}</p> : null}
-        <Button type="submit" disabled={submitting} className="w-full">
+        {error ? (
+          <p role="alert" className="mb-4 text-meta text-danger">
+            {error}
+          </p>
+        ) : null}
+        <Button type="submit" loading={submitting} className="w-full">
           {submitting ? "Entrando…" : "Entrar"}
         </Button>
       </form>
-      <p className="mt-4 text-sm text-slate-500">
+
+      <GoogleAuthButton />
+
+      <p className="mt-6 text-body text-ink-2">
         ¿No tienes cuenta?{" "}
-        <Link className="text-brand-600" to="/register">
+        <Link
+          className="font-medium text-violet-strong hover:underline"
+          to="/register"
+        >
           Regístrate
         </Link>
       </p>
-    </div>
+    </AuthShell>
   );
 }
