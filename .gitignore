@@ -19,6 +19,17 @@ build/
 venv/
 # Environment variables
 *.env
+.env
+.env.local
+# Base de datos local y artefactos
+*.sqlite3
+media/
+staticfiles/
+# Python / test caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 # IDE / Editor
 .vscode/
 .idea/
@@ -26,3 +37,4 @@ venv/
 *.lock
 # Node
 node_modules/
+frontend/dist/

@@ -1,0 +1,77 @@
+"""Vistas del dominio Marketplace: solicitudes."""
+from datetime import timedelta
+
+from django.utils import timezone
+from rest_framework import viewsets
+from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from common.permissions import IsClientRole, is_admin
+
+from .models import ServiceRequest
+from .serializers import ServiceRequestSerializer
+
+CANCEL_LIMIT_PER_HOUR = 10
+
+
+class ServiceRequestViewSet(viewsets.ModelViewSet):
+    serializer_class = ServiceRequestSerializer
+    permission_classes = [IsAuthenticated]
+    queryset = ServiceRequest.objects.all()
+
+    def get_permissions(self):
+        if self.action == "create":
+            return [IsClientRole()]
+        return [IsAuthenticated()]
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = ServiceRequest.objects.select_related("client", "category")
+        if is_admin(user):
+            pass
+        elif user.rol == "cliente":
+            qs = qs.filter(client=user)
+        else:  # trabajador: ve las que puede atender
+            qs = qs.filter(status__in=["pending", "active"])
+
+        params = self.request.query_params
+        if params.get("category"):
+            qs = qs.filter(category_id=params["category"])
+        if params.get("postal_code"):
+            qs = qs.filter(postal_code=params["postal_code"])
+        if params.get("status"):
+            qs = qs.filter(status=params["status"])
+        return qs.order_by("-created_at")
+
+    def perform_create(self, serializer):
+        serializer.save(client=self.request.user)
+
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk=None):
+        service_request = self.get_object()
+        if not (is_admin(request.user) or service_request.client_id == request.user.id):
+            return Response({"detail": "No autorizado."}, status=403)
+        if service_request.status not in (
+            ServiceRequest.STATUS_PENDING,
+            ServiceRequest.STATUS_ACTIVE,
+        ):
+            return Response(
+                {"detail": "Solo se pueden cancelar solicitudes pendientes o activas."},
+                status=400,
+            )
+
+        since = timezone.now() - timedelta(hours=1)
+        recent = ServiceRequest.objects.filter(
+            client=request.user,
+            status=ServiceRequest.STATUS_CANCELLED,
+            updated_at__gte=since,
+        ).count()
+        if recent >= CANCEL_LIMIT_PER_HOUR:
+            return Response(
+                {"detail": "Limite de cancelaciones por hora alcanzado."}, status=429
+            )
+
+        service_request.status = ServiceRequest.STATUS_CANCELLED
+        service_request.save(update_fields=["status", "updated_at"])
+        return Response(self.get_serializer(service_request).data)
