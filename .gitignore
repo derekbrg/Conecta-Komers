@@ -1,0 +1,22 @@
+# Python
+# Bytecode files
+*.py[cod]
+# C extensions
+*.so
+# Distribution / packaging
+__pycache__/
+dist/
+build/
+*.egg-info/
+# Virtual environments (nunca trackear)
+.venv/
+venv/
+# Environment variables
+*.env
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.lock
+# Node
+node_modules/
