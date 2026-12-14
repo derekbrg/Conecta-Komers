@@ -31,8 +31,11 @@ export function LoginPage() {
 
   return (
     <AuthShell
+      eyebrow="Bienvenido de nuevo"
       title="Iniciar sesión"
       subtitle="Accede para publicar o encontrar trabajo."
+      panelTitle="Todo comienza con una conexión."
+      panelBody="Inicia sesión para publicar solicitudes, recibir propuestas y dar seguimiento a cada servicio, del primer mensaje a la calificación final."
     >
       <form onSubmit={handleSubmit}>
         <Input
@@ -62,26 +65,34 @@ export function LoginPage() {
           }
         />
         {error ? (
-          <p role="alert" className="mb-4 text-meta text-danger">
+          <p
+            role="alert"
+            className="mb-4 rounded-input border border-danger/30 bg-danger/10 px-3 py-2.5 text-meta text-danger"
+          >
             {error}
           </p>
         ) : null}
-        <Button type="submit" loading={submitting} className="w-full">
+        <Button type="submit" loading={submitting} arrow className="w-full">
           {submitting ? "Entrando…" : "Entrar"}
         </Button>
       </form>
 
       <GoogleAuthButton />
 
-      <p className="mt-6 text-body text-ink-2">
-        ¿No tienes cuenta?{" "}
-        <Link
-          className="font-medium text-violet-strong hover:underline"
-          to="/register"
-        >
-          Regístrate
-        </Link>
-      </p>
+      <div className="mt-8 border-t border-line pt-6">
+        <p className="text-body text-ink-2">
+          ¿No tienes cuenta?{" "}
+          <Link
+            className="font-semibold text-violet-strong underline-offset-4 hover:underline"
+            to="/register"
+          >
+            Regístrate
+          </Link>
+        </p>
+        <p className="mt-4 text-meta text-ink-2">
+          Pago directo entre las partes · Verificación INE/RFC
+        </p>
+      </div>
     </AuthShell>
   );
 }

@@ -3,8 +3,11 @@ import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { api } from "../api/client";
 import type { Category, Paginated } from "../api/types";
+import carpenterImage from "../assets/landing/carpenter.webp";
+import electricianImage from "../assets/landing/electrician.webp";
 import plumberImage from "../assets/landing/plumber.webp";
-import technicianImage from "../assets/landing/technician.webp";
+import sinkPlumbingImage from "../assets/landing/sink-plumbing.webp";
+import welderImage from "../assets/landing/welder.webp";
 import workerImage from "../assets/landing/worker.webp";
 import { ButtonLink } from "../components/Button";
 import { CheckIcon } from "../components/CheckIcon";
@@ -317,10 +320,10 @@ export function LandingPage() {
               }}
             >
               <EditorialImage
-                src={technicianImage}
+                src={electricianImage}
                 alt="Técnico revisando una instalación eléctrica"
-                width={1400}
-                height={934}
+                width={1050}
+                height={1400}
                 loading="eager"
                 reveal={false}
                 parallax={28}
@@ -344,10 +347,10 @@ export function LandingPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr]">
             <EditorialImage
-              src={plumberImage}
-              alt="Instalación de tuberías de gas sobre una pared de ladrillo"
-              width={1400}
-              height={1050}
+              src={sinkPlumbingImage}
+              alt="Manos ajustando una pieza de tubería bajo el fregadero"
+              width={933}
+              height={1400}
               loading="lazy"
               parallax={26}
               className="relative aspect-[4/3] w-full rounded-sheet"
@@ -511,10 +514,10 @@ export function LandingPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="grid items-center gap-10 lg:grid-cols-[0.95fr_1.05fr]">
             <EditorialImage
-              src={workerImage}
-              alt="Trabajadores en una obra de construcción"
+              src={carpenterImage}
+              alt="Carpintero cepillando una pieza de madera en su taller"
               width={1400}
-              height={927}
+              height={934}
               loading="lazy"
               parallax={26}
               className="relative aspect-[4/3] w-full rounded-sheet"
@@ -635,7 +638,7 @@ export function LandingPage() {
             <div className="relative overflow-hidden rounded-sheet bg-action px-6 py-12 text-white sm:px-10 sm:py-16">
               <div className="pointer-events-none absolute -right-10 -top-10 hidden opacity-10 lg:block">
                 <img
-                  src={technicianImage}
+                  src={welderImage}
                   alt=""
                   width={1400}
                   height={934}

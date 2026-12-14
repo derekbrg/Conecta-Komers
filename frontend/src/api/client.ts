@@ -4,8 +4,9 @@ import axios, {
 } from "axios";
 import type { TokenPair } from "./types";
 
-const BASE_URL =
-  import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000/api/v1";
+// Por defecto ruta relativa: en dev Vite la proxea al backend local
+// (mismo origen, sin CORS). VITE_API_URL permite forzar otra URL (ej. prod).
+const BASE_URL = import.meta.env.VITE_API_URL ?? "/api/v1";
 
 export const ACCESS_KEY = "conkom.access";
 export const REFRESH_KEY = "conkom.refresh";

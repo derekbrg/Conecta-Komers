@@ -135,14 +135,14 @@ export function Layout({ children }: { children: ReactNode }) {
             : "border-line/70 bg-canvas/85"
         }`}
       >
-        <div className="mx-auto grid max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto grid max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-2 sm:px-6">
           <motion.div
             initial={reduced || !isLanding ? false : { opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduced ? 0 : 0.45, ease: EASE_OUT }}
           >
             <NavLink to={user ? "/requests" : "/"} aria-label="Conecta Komers">
-              <Logo variant="ink" height={46} />
+              <Logo variant="ink" height={58} />
             </NavLink>
           </motion.div>
 

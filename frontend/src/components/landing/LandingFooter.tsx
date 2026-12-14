@@ -27,7 +27,7 @@ export function LandingFooter() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-6">
           <div className="lg:col-span-2">
-            <Logo variant="ink" height={36} />
+            <Logo variant="ink" height={44} />
             <p className="mt-3 max-w-xs text-body text-ink-2">
               Marketplace de oficios en México. Publica lo que necesitas y elige
               entre profesionales de tu zona.
