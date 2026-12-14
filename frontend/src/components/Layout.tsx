@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import type { ReactNode } from "react";
 import {
+  AnimatePresence,
   motion,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
 } from "motion/react";
 import { useAuth } from "../auth/AuthContext";
+import { BrandedLoader } from "./BrandedLoader";
 import { Button, ButtonLink } from "./Button";
 import { Logo } from "./Logo";
 import { MobileMenu } from "./landing/MobileMenu";
@@ -25,12 +27,22 @@ function linkClass({ isActive }: { isActive: boolean }) {
   }`;
 }
 
-function Icon({ name }: { name: "home" | "plus" | "shield" | "exit" }) {
+function Icon({
+  name,
+}: {
+  name: "home" | "plus" | "shield" | "exit" | "user";
+}) {
   const paths: Record<string, ReactNode> = {
     home: <path d="M4 11l8-7 8 7v9a1 1 0 01-1 1h-5v-6H10v6H5a1 1 0 01-1-1z" />,
     plus: <path d="M12 5v14M5 12h14" />,
     shield: <path d="M12 3l7 3v6c0 4-3 7-7 8-4-1-7-4-7-8V6z" />,
     exit: <path d="M15 4h3a1 1 0 011 1v14a1 1 0 01-1 1h-3M10 8l-4 4 4 4M6 12h9" />,
+    user: (
+      <>
+        <circle cx="12" cy="8" r="4" />
+        <path d="M5 21a7 7 0 0114 0" />
+      </>
+    ),
   };
   return (
     <svg
@@ -94,7 +106,7 @@ function useActiveLandingSection(enabled: boolean) {
 }
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { user, logout, loading } = useAuth();
+  const { user, logout, loading, busyLabel } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const reduced = useReducedMotion();
@@ -112,8 +124,8 @@ export function Layout({ children }: { children: ReactNode }) {
     setScrolled(value > 12);
   });
 
-  function handleLogout() {
-    logout();
+  async function handleLogout() {
+    await logout();
     navigate("/login", { replace: true });
   }
 
@@ -121,6 +133,9 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen overflow-x-clip">
+      <AnimatePresence>
+        {busyLabel ? <BrandedLoader key="auth-loader" label={busyLabel} /> : null}
+      </AnimatePresence>
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-action focus:bg-action focus:px-4 focus:py-2 focus:text-white"
@@ -220,13 +235,16 @@ export function Layout({ children }: { children: ReactNode }) {
 
             {user ? (
               <>
-                <span
-                  className="flex h-10 w-10 items-center justify-center rounded-pill bg-action text-body font-bold text-white"
-                  title={user.email}
-                  aria-hidden="true"
+                <Link
+                  to="/profile"
+                  aria-label="Tu perfil"
+                  title="Tu perfil"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-pill bg-action text-body font-bold text-white transition-transform duration-200 hover:scale-105"
                 >
-                  {initial}
-                </span>
+                  <span aria-hidden="true">
+                    {initial || (user.first_name?.charAt(0).toUpperCase() ?? "")}
+                  </span>
+                </Link>
                 <Button
                   variant="secondary"
                   size="sm"
@@ -325,14 +343,17 @@ export function Layout({ children }: { children: ReactNode }) {
               </NavLink>
             ) : null}
 
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 text-meta text-ink-2"
+            <NavLink
+              to="/profile"
+              className={({ isActive }) =>
+                `flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 text-meta ${
+                  isActive ? "text-violet-strong" : "text-ink-2"
+                }`
+              }
             >
-              <Icon name="exit" />
-              Salir
-            </button>
+              <Icon name="user" />
+              Perfil
+            </NavLink>
           </div>
         </nav>
       ) : null}

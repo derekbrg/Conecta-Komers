@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Link, type LinkProps } from "react-router-dom";
+import { Logo } from "./Logo";
 
 type Variant = "primary" | "secondary" | "danger" | "inverse" | "ghost";
 type Size = "sm" | "md";
@@ -66,29 +67,14 @@ export function Button({
       {...rest}
     >
       {loading ? (
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          className="animate-spin"
-          aria-hidden="true"
-        >
-          <circle
-            cx="12"
-            cy="12"
-            r="9"
-            stroke="currentColor"
-            strokeOpacity="0.3"
-            strokeWidth="3"
+        <span aria-hidden="true" className="inline-flex shrink-0 animate-pulse">
+          <Logo
+            variant={
+              variant === "secondary" || variant === "inverse" ? "ink" : "inverse"
+            }
+            height={14}
           />
-          <path
-            d="M21 12a9 9 0 00-9-9"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
-        </svg>
+        </span>
       ) : null}
       {children}
       {arrow ? <Arrow /> : null}

@@ -23,10 +23,13 @@ export interface RegisterPayload {
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
+  /** Etiqueta del proceso en curso (login, registro…); null si no hay ninguno. */
+  busyLabel: string | null;
   login: (email: string, password: string) => Promise<void>;
   loginWithGoogle: (idToken: string, rol?: "cliente" | "trabajador") => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
+  refreshUser: () => Promise<User>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -34,6 +37,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [busyLabel, setBusyLabel] = useState<string | null>(null);
 
   useEffect(() => {
     if (!localStorage.getItem(ACCESS_KEY)) {
@@ -47,46 +51,83 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const { data } = await api.post<TokenPair>("/auth/jwt/create/", {
-      email,
-      password,
-    });
-    storeTokens(data);
+  const refreshUser = useCallback(async (): Promise<User> => {
     const me = await api.get<User>("/users/me/");
     setUser(me.data);
+    return me.data;
+  }, []);
+
+  const login = useCallback(async (email: string, password: string) => {
+    setBusyLabel("Iniciando sesión");
+    try {
+      const { data } = await api.post<TokenPair>("/auth/jwt/create/", {
+        email,
+        password,
+      });
+      storeTokens(data);
+      const me = await api.get<User>("/users/me/");
+      setUser(me.data);
+    } finally {
+      setBusyLabel(null);
+    }
   }, []);
 
   const loginWithGoogle = useCallback(
     async (idToken: string, rol?: "cliente" | "trabajador") => {
-      const { data } = await api.post<{ tokens: TokenPair }>("/auth/google/", {
-        id_token: idToken,
-        rol,
-      });
-      storeTokens(data.tokens);
-      const me = await api.get<User>("/users/me/");
-      setUser(me.data);
+      setBusyLabel("Conectando con Google");
+      try {
+        const { data } = await api.post<{ tokens: TokenPair }>(
+          "/auth/google/",
+          { id_token: idToken, rol },
+        );
+        storeTokens(data.tokens);
+        const me = await api.get<User>("/users/me/");
+        setUser(me.data);
+      } finally {
+        setBusyLabel(null);
+      }
     },
     [],
   );
 
   const register = useCallback(async (payload: RegisterPayload) => {
-    const { data } = await api.post<{ user: User; tokens: TokenPair }>(
-      "/auth/register/",
-      payload,
-    );
-    storeTokens(data.tokens);
-    setUser(data.user);
+    setBusyLabel("Creando tu cuenta");
+    try {
+      const { data } = await api.post<{ user: User; tokens: TokenPair }>(
+        "/auth/register/",
+        payload,
+      );
+      storeTokens(data.tokens);
+      setUser(data.user);
+    } finally {
+      setBusyLabel(null);
+    }
   }, []);
 
-  const logout = useCallback(() => {
-    clearTokens();
-    setUser(null);
+  const logout = useCallback(async () => {
+    setBusyLabel("Cerrando sesión");
+    try {
+      // Breve pausa para que la transicion de marca se perciba al salir.
+      await new Promise((resolve) => setTimeout(resolve, 650));
+      clearTokens();
+      setUser(null);
+    } finally {
+      setBusyLabel(null);
+    }
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, loginWithGoogle, register, logout }),
-    [user, loading, login, loginWithGoogle, register, logout],
+    () => ({
+      user,
+      loading,
+      busyLabel,
+      login,
+      loginWithGoogle,
+      register,
+      logout,
+      refreshUser,
+    }),
+    [user, loading, busyLabel, login, loginWithGoogle, register, logout, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

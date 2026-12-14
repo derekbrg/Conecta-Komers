@@ -1,6 +1,7 @@
 """Vistas del dominio Marketplace: solicitudes."""
 from datetime import timedelta
 
+from django.db.models import F, Q
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -42,6 +43,21 @@ class ServiceRequestViewSet(viewsets.ModelViewSet):
             qs = qs.filter(postal_code=params["postal_code"])
         if params.get("status"):
             qs = qs.filter(status=params["status"])
+        if params.get("search"):
+            term = params["search"]
+            qs = qs.filter(
+                Q(description__icontains=term)
+                | Q(address__icontains=term)
+                | Q(client_email__icontains=term)
+            )
+
+        ordering = params.get("ordering", "-created_at")
+        if ordering == "created_at":
+            return qs.order_by("created_at")
+        if ordering == "-budget":
+            return qs.order_by(F("budget").desc(nulls_last=True), "-created_at")
+        if ordering == "budget":
+            return qs.order_by(F("budget").asc(nulls_last=True), "-created_at")
         return qs.order_by("-created_at")
 
     def perform_create(self, serializer):

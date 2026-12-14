@@ -1,19 +1,21 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import type { ReactNode } from "react";
 import { useAuth } from "./auth/AuthContext";
+import { BrandedLoader } from "./components/BrandedLoader";
 import { Layout } from "./components/Layout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AdminPage } from "./pages/AdminPage";
 import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NewRequestPage } from "./pages/NewRequestPage";
+import { ProfilePage } from "./pages/ProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { RequestDetailPage } from "./pages/RequestDetailPage";
 import { RequestsPage } from "./pages/RequestsPage";
 
 function PublicOnly({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
-  if (loading) return <p className="p-6 text-body text-ink-2">Cargando…</p>;
+  if (loading) return <BrandedLoader label="Cargando tu espacio" />;
   if (user) return <Navigate to="/requests" replace />;
   return <>{children}</>;
 }
@@ -26,7 +28,7 @@ function AdminOnly({ children }: { children: ReactNode }) {
 
 function LandingRoute() {
   const { user, loading } = useAuth();
-  if (loading) return <p className="p-6 text-body text-ink-2">Cargando…</p>;
+  if (loading) return <BrandedLoader label="Cargando tu espacio" />;
   if (user) return <Navigate to="/requests" replace />;
   return <LandingPage />;
 }
@@ -50,6 +52,14 @@ export default function App() {
             <PublicOnly>
               <RegisterPage />
             </PublicOnly>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <ProfilePage />
+            </ProtectedRoute>
           }
         />
         <Route

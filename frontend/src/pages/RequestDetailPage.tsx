@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import type {
   Bid,
@@ -14,6 +14,7 @@ import { Card } from "../components/Card";
 import { CheckIcon } from "../components/CheckIcon";
 import { ErrorState } from "../components/ErrorState";
 import { Input } from "../components/Input";
+import { StaggerList, StaggerListItem } from "../components/Reveal";
 import { StatusDot } from "../components/StatusDot";
 
 const STAGES = ["Publicada", "Propuestas", "Asignada", "Completada", "Calificada"];
@@ -257,26 +258,61 @@ export function RequestDetailPage() {
 
   return (
     <section className="animate-enter space-y-5">
-      <Card>
+      <Link
+        to="/requests"
+        className="inline-flex items-center gap-1.5 text-meta font-semibold text-violet-strong underline-offset-4 hover:underline"
+      >
+        <span aria-hidden="true">←</span> Todas las solicitudes
+      </Link>
+
+      <Card className="rounded-sheet p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-meta font-semibold uppercase tracking-wide text-ink-2">
+          <span className="text-meta font-semibold uppercase tracking-[0.18em] text-violet-strong">
             {request.status === "cancelled" ? "Cancelada" : "Solicitud"}
           </span>
           <StatusDot status={request.status} />
         </div>
-        <h1 className="mt-1 font-display text-[1.75rem] leading-tight text-ink">
+        <h1 className="mt-3 max-w-3xl text-[2.1rem] font-semibold leading-[1.12] tracking-[-0.02em] text-ink sm:text-[2.6rem]">
           {request.description}
         </h1>
-        <p className="mt-1 break-words text-body text-ink-2">
-          {request.address} · <span className="font-mono">CP {request.postal_code}</span>
-        </p>
-        <p className="break-words text-meta text-ink-2">
-          Cliente: {request.client_email}
-        </p>
-        {request.budget ? (
-          <p className="text-meta text-ink-2">Presupuesto: ${request.budget}</p>
-        ) : null}
-        <div className="mt-5">
+        <div className="mt-5 h-px w-24 bg-violet" aria-hidden="true" />
+
+        <dl className="mt-6 grid gap-x-6 gap-y-4 border-t border-line pt-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="min-w-0">
+            <dt className="text-meta font-medium uppercase tracking-wide text-ink-2">
+              Dirección
+            </dt>
+            <dd className="mt-1 break-words text-body text-ink">
+              {request.address}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-meta font-medium uppercase tracking-wide text-ink-2">
+              Código postal
+            </dt>
+            <dd className="mt-1 font-mono text-body text-ink">
+              {request.postal_code}
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-meta font-medium uppercase tracking-wide text-ink-2">
+              Cliente
+            </dt>
+            <dd className="mt-1 break-all text-body text-ink">
+              {request.client_email}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-meta font-medium uppercase tracking-wide text-ink-2">
+              Presupuesto
+            </dt>
+            <dd className="mt-1 font-mono text-body text-ink">
+              {request.budget ? `$${request.budget} MXN` : "Abierto"}
+            </dd>
+          </div>
+        </dl>
+
+        <div className="mt-6">
           <Stepper current={stage} />
         </div>
       </Card>
@@ -284,21 +320,31 @@ export function RequestDetailPage() {
       <div
         key={stage}
         role="status"
-        className="animate-enter rounded-card border border-violet/30 bg-violet-soft/60 p-4"
+        className="animate-enter rounded-sheet border border-violet/30 bg-violet-soft/60 p-5"
       >
         <p className="font-display text-title text-ink">{info.title}</p>
         <p className="mt-1 text-body text-ink-2">{info.body}</p>
       </div>
 
       {actionError ? (
-        <p role="alert" className="text-meta text-danger">
+        <p
+          role="alert"
+          className="rounded-input border border-danger/30 bg-danger/10 px-3 py-2.5 text-meta text-danger"
+        >
           {actionError}
         </p>
       ) : null}
 
-      <Card>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-display text-title text-ink">Postulaciones</h2>
+      <Card className="rounded-sheet p-6">
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <p className="text-meta font-semibold uppercase tracking-[0.18em] text-violet-strong">
+              Propuestas
+            </p>
+            <h2 className="mt-1 text-[1.4rem] font-semibold tracking-[-0.01em] text-ink">
+              Postulaciones
+            </h2>
+          </div>
           <span className="rounded-pill bg-violet-soft px-3 py-1 text-meta font-semibold text-violet-strong">
             {bids.length}
           </span>
@@ -306,13 +352,13 @@ export function RequestDetailPage() {
         {bids.length === 0 ? (
           <p className="text-body text-ink-2">Aún no hay postulaciones.</p>
         ) : (
-          <ul className="stagger space-y-3">
+          <StaggerList className="space-y-3" stagger={0.08}>
             {bids.map((bid) => {
               const isAccepted = bid.status === "accepted";
               return (
-                <li
+                <StaggerListItem
                   key={bid.id}
-                  className={`rounded-card border p-4 transition ${
+                  className={`rounded-sheet border p-5 transition ${
                     isAccepted
                       ? "border-mint bg-mint-soft/40"
                       : "border-line bg-surface"
@@ -335,6 +381,7 @@ export function RequestDetailPage() {
                     </div>
                     {isClient && bid.status === "pending" && !service ? (
                       <Button
+                        className="w-full sm:w-auto"
                         loading={acting === `accept-${bid.id}`}
                         onClick={() =>
                           act(`accept-${bid.id}`, () =>
@@ -351,20 +398,23 @@ export function RequestDetailPage() {
                       </span>
                     ) : null}
                   </div>
-                </li>
+                </StaggerListItem>
               );
             })}
-          </ul>
+          </StaggerList>
         )}
       </Card>
 
       {canBid ? (
-        <Card>
+        <Card className="rounded-sheet p-6">
           <form onSubmit={submitBid}>
-            <h2 className="mb-1 font-display text-title text-ink">
+            <p className="text-meta font-semibold uppercase tracking-[0.18em] text-violet-strong">
+              Tu propuesta
+            </p>
+            <h2 className="mt-1 text-[1.4rem] font-semibold tracking-[-0.01em] text-ink">
               Enviar postulación
             </h2>
-            <p className="mb-4 text-meta text-ink-2">
+            <p className="mb-4 mt-1 text-body text-ink-2">
               Propón un precio y explica qué incluye tu oferta.
             </p>
             <Input
@@ -380,7 +430,12 @@ export function RequestDetailPage() {
               onChange={(event) => setOffer(event.target.value)}
               required
             />
-            <Button type="submit" loading={acting === "bid"}>
+            <Button
+              type="submit"
+              loading={acting === "bid"}
+              arrow
+              className="w-full sm:w-auto"
+            >
               {acting === "bid" ? "Enviando…" : "Enviar postulación"}
             </Button>
           </form>
@@ -388,7 +443,7 @@ export function RequestDetailPage() {
       ) : null}
 
       {service ? (
-        <Card>
+        <Card className="rounded-sheet p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-meta font-semibold uppercase tracking-wide text-ink-2">
@@ -403,6 +458,7 @@ export function RequestDetailPage() {
               {isClient && serviceActive ? (
                 <Button
                   variant="danger"
+                  className="w-full sm:w-auto"
                   loading={acting === "cancel"}
                   onClick={() =>
                     act("cancel", () =>
@@ -415,6 +471,7 @@ export function RequestDetailPage() {
               ) : null}
               {user?.id === service.worker && serviceActive ? (
                 <Button
+                  className="w-full sm:w-auto"
                   loading={acting === "complete"}
                   onClick={() =>
                     act("complete", () =>
@@ -431,8 +488,13 @@ export function RequestDetailPage() {
       ) : null}
 
       {serviceCompleted ? (
-        <Card>
-          <h2 className="mb-1 font-display text-title text-ink">Calificación</h2>
+        <Card className="rounded-sheet p-6">
+          <p className="text-meta font-semibold uppercase tracking-[0.18em] text-violet-strong">
+            Cierre del servicio
+          </p>
+          <h2 className="mb-1 mt-1 text-[1.4rem] font-semibold tracking-[-0.01em] text-ink">
+            Calificación
+          </h2>
           {ratings.length >= 2 ? (
             <p className="text-body text-ink-2">
               Servicio cerrado con ambas calificaciones.
@@ -474,7 +536,12 @@ export function RequestDetailPage() {
                 value={comment}
                 onChange={(event) => setComment(event.target.value)}
               />
-              <Button type="submit" loading={acting === "rate"}>
+              <Button
+                type="submit"
+                loading={acting === "rate"}
+                arrow
+                className="w-full sm:w-auto"
+              >
                 Enviar calificación
               </Button>
             </form>

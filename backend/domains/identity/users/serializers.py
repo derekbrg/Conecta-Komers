@@ -2,6 +2,8 @@
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
+from common.permissions import is_admin
+
 from .models import User
 
 REGISTERABLE_ROLES = {User.ROLE_CLIENTE, User.ROLE_TRABAJADOR}
@@ -21,6 +23,14 @@ class UserSerializer(serializers.ModelSerializer):
             "date_joined",
         )
         read_only_fields = ("id", "estado", "date_joined")
+
+    def get_read_only_fields(self):
+        """El rol solo lo cambia un administrador (nunca via /users/me/)."""
+        fields = list(self.Meta.read_only_fields)
+        request = self.context.get("request")
+        if request is not None and not is_admin(request.user):
+            fields.append("rol")
+        return tuple(fields)
 
 
 class GoogleLoginSerializer(serializers.Serializer):

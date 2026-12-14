@@ -19,8 +19,10 @@ class VerificationViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ("create",):
             return [IsWorkerRole()]
-        if self.action in ("approve", "reject", "list", "retrieve"):
+        if self.action in ("approve", "reject"):
             return [IsAdminRole()]
+        # list/retrieve: IsAuthenticated; get_queryset limita a las propias
+        # cuando el usuario no es admin.
         return [IsAuthenticated()]
 
     def get_queryset(self):

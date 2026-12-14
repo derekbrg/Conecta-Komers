@@ -8,6 +8,18 @@ export interface User {
   estado: "activo" | "suspendido" | "baja";
   first_name: string;
   last_name: string;
+  date_joined?: string;
+}
+
+export interface Verification {
+  id: string;
+  worker: string;
+  worker_email: string;
+  document_type: string;
+  status: string;
+  verified_at: string | null;
+  rejection_reason: string;
+  created_at: string;
 }
 
 export interface Category {

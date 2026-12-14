@@ -1,11 +1,12 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import type { ReactNode } from "react";
+import { BrandedLoader } from "./BrandedLoader";
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) {
-    return <p className="p-6 text-body text-ink-2">Cargando…</p>;
+    return <BrandedLoader label="Cargando tu espacio" />;
   }
   if (!user) {
     return <Navigate to="/login" replace />;
