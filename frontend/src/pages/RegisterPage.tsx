@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { AuthShell } from "../components/AuthShell";
 import { Button } from "../components/Button";
+import { CheckIcon } from "../components/CheckIcon";
 import { GoogleAuthButton } from "../components/GoogleAuthButton";
 import { Input } from "../components/Input";
 import { EASE_OUT } from "../components/motion/tokens";
@@ -43,12 +45,22 @@ export function RegisterPage() {
     rol: initialRole as "cliente" | "trabajador",
   });
   const [showPassword, setShowPassword] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [checkingEmail, setCheckingEmail] = useState(false);
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1);
 
   const content = ROLE_CONTENT[form.rol];
+
+  const passwordRequirements = [
+    { label: "Al menos 8 caracteres", ok: form.password.length >= 8 },
+    { label: "Una mayúscula", ok: /[A-ZÁÉÍÓÚÑ]/.test(form.password) },
+    { label: "Una minúscula", ok: /[a-záéíóúñ]/.test(form.password) },
+    { label: "Un número", ok: /\d/.test(form.password) },
+    { label: "Un símbolo (ej. !@#$%)", ok: /[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]/.test(form.password) },
+  ];
 
   function update<K extends keyof typeof form>(key: K, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -61,12 +73,41 @@ export function RegisterPage() {
     setStep(index);
   }
 
-  function handleNext() {
+  async function handleNext() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       setError("Escribe un correo válido para continuar.");
       return;
     }
+    setCheckingEmail(true);
+    setError("");
+    try {
+      const { data } = await api.get<{ exists: boolean }>("/auth/check/", {
+        params: { identifier: form.email.trim() },
+      });
+      if (data.exists) {
+        navigate(
+          `/login?identifier=${encodeURIComponent(form.email.trim())}&notice=cuenta-existente`,
+          { replace: true },
+        );
+        return;
+      }
+    } catch {
+      setError("No pudimos verificar tu correo. Intenta de nuevo.");
+      return;
+    } finally {
+      setCheckingEmail(false);
+    }
     goTo(1);
+  }
+
+  function handleFormSubmit(event: FormEvent) {
+    // Enter en el paso 1 avanza (con chequeo), no envia el registro.
+    if (step === 0) {
+      event.preventDefault();
+      void handleNext();
+      return;
+    }
+    void handleSubmit(event);
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -74,6 +115,50 @@ export function RegisterPage() {
     setError("");
     if (!form.password) {
       setError("Escribe una contraseña para crear tu cuenta.");
+      return;
+    }
+    if (form.password !== confirmPassword) {
+      setError("Las contraseñas no coinciden.");
+      return;
+    }
+    // Validacion previa: evita POSTs condenados al 400 (y su ruido en consola).
+    if (!passwordRequirements.every((requirement) => requirement.ok)) {
+      setError("Tu contraseña aún no cumple la normativa: revisa la lista.");
+      return;
+    }
+    const lowerPassword = form.password.toLowerCase();
+    const emailLocal = form.email.split("@")[0]?.toLowerCase() ?? "";
+    const commonPasswords = [
+      "password",
+      "password1",
+      "password123",
+      "123456",
+      "1234567",
+      "12345678",
+      "123456789",
+      "qwerty",
+      "letmein",
+      "admin",
+      "admin123",
+      "welcome",
+      "iloveyou",
+    ];
+    if (
+      commonPasswords.includes(lowerPassword) ||
+      (emailLocal.length >= 3 && lowerPassword.includes(emailLocal))
+    ) {
+      setError("Esa contraseña es demasiado común o parecida a tu correo.");
+      return;
+    }
+    const phoneDigits = form.telefono.replace(/\D/g, "");
+    const nationalPhone =
+      phoneDigits.startsWith("52") && phoneDigits.length === 12
+        ? phoneDigits.slice(2)
+        : phoneDigits.startsWith("0") && phoneDigits.length === 11
+          ? phoneDigits.slice(1)
+          : phoneDigits;
+    if (nationalPhone.length !== 10) {
+      setError("Escribe un teléfono válido de 10 dígitos.");
       return;
     }
     setSubmitting(true);
@@ -85,7 +170,41 @@ export function RegisterPage() {
         rol: form.rol,
       });
       navigate("/requests", { replace: true });
-    } catch {
+    } catch (err) {
+      const data = (
+        err as { response?: { data?: Record<string, unknown> } }
+      )?.response?.data;
+      const duplicate =
+        (Array.isArray(data?.email) && String(data.email[0]).includes("ya esta registrado")
+          ? form.email
+          : null) ??
+        (Array.isArray(data?.telefono) &&
+        String(data.telefono[0]).includes("ya esta registrado")
+          ? form.telefono
+          : null);
+      if (duplicate) {
+        navigate(
+          `/login?identifier=${encodeURIComponent(duplicate)}&notice=cuenta-existente`,
+          { replace: true },
+        );
+        return;
+      }
+      const fieldMessages = data
+        ? Object.values(data).flatMap((value) =>
+            Array.isArray(value)
+              ? value.map(String)
+              : typeof value === "string"
+                ? [value]
+                : [],
+          )
+        : [];
+      const specific = fieldMessages.filter(
+        (message) => !message.includes("ya esta registrado"),
+      );
+      if (specific.length > 0) {
+        setError(specific.join(" "));
+        return;
+      }
       setError("No se pudo crear la cuenta. Revisa los datos.");
     } finally {
       setSubmitting(false);
@@ -103,7 +222,7 @@ export function RegisterPage() {
     >
       <StepProgress steps={STEPS} current={step} onStepClick={goTo} />
 
-      <form onSubmit={handleSubmit} className="mt-6">
+      <form onSubmit={handleFormSubmit} className="mt-6">
         <AnimatePresence mode="wait" custom={direction} initial={false}>
           <motion.div
             key={step}
@@ -164,9 +283,14 @@ export function RegisterPage() {
               <div>
                 <Input
                   label="Teléfono"
-                  hint="Opcional. No puede repetirse."
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="Ej. 5512345678"
+                  hint="Requerido y único. También lo usarás para iniciar sesión."
                   value={form.telefono}
                   onChange={(event) => update("telefono", event.target.value)}
+                  required
                 />
                 <Input
                   label="Contraseña"
@@ -187,6 +311,39 @@ export function RegisterPage() {
                     </button>
                   }
                 />
+                <ul className="mb-4 space-y-1" aria-live="polite">
+                  {passwordRequirements.map((requirement) => (
+                    <li
+                      key={requirement.label}
+                      className={`flex items-center gap-2 text-meta ${
+                        requirement.ok
+                          ? "font-medium text-ink"
+                          : "text-ink-2"
+                      }`}
+                    >
+                      <CheckIcon
+                        size={14}
+                        className={
+                          requirement.ok
+                            ? "shrink-0 text-violet-strong"
+                            : "shrink-0 text-ink-2/40"
+                        }
+                      />
+                      {requirement.label}
+                    </li>
+                  ))}
+                </ul>
+                <Input
+                  label="Confirmar contraseña"
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(event) => {
+                    setConfirmPassword(event.target.value);
+                    setError("");
+                  }}
+                  required
+                />
               </div>
             ) : null}
           </motion.div>
@@ -202,7 +359,13 @@ export function RegisterPage() {
         ) : null}
 
         {step === 0 ? (
-          <Button type="button" arrow className="w-full" onClick={handleNext}>
+          <Button
+            type="button"
+            arrow
+            loading={checkingEmail}
+            className="w-full"
+            onClick={() => void handleNext()}
+          >
             Continuar
           </Button>
         ) : (

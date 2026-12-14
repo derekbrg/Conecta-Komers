@@ -1,4 +1,5 @@
 """Pruebas del dominio Reputacion: calificaciones bilaterales 1-5."""
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -13,13 +14,22 @@ from .models import Rating
 class RatingTests(APITestCase):
     def setUp(self):
         self.client_user = User.objects.create_user(
-            email="cliente@example.com", password="ClaveSegura123!", rol="cliente"
+            email="cliente@example.com",
+            password="ClaveSegura123!",
+            rol="cliente",
+            onboarding_completed_at=timezone.now(),
         )
         self.worker = User.objects.create_user(
-            email="worker@example.com", password="ClaveSegura123!", rol="trabajador"
+            email="worker@example.com",
+            password="ClaveSegura123!",
+            rol="trabajador",
+            onboarding_completed_at=timezone.now(),
         )
         self.outsider = User.objects.create_user(
-            email="outsider@example.com", password="ClaveSegura123!", rol="cliente"
+            email="outsider@example.com",
+            password="ClaveSegura123!",
+            rol="cliente",
+            onboarding_completed_at=timezone.now(),
         )
         self.category = Category.objects.create(name="Electricidad")
         self.request = ServiceRequest.objects.create(

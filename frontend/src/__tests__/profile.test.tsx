@@ -22,6 +22,9 @@ const profileUser = {
   first_name: "Ana",
   last_name: "López",
   date_joined: "2026-01-15T00:00:00Z",
+  onboarding_completed_at: "2026-01-16T00:00:00Z",
+  profile_completion_percent: 100,
+  profile_pending_items: [],
 };
 
 vi.mock("../auth/AuthContext", () => ({
@@ -92,6 +95,9 @@ describe("ProfilePage", () => {
     expect(screen.getByText("Trabajador verificado.")).toBeInTheDocument();
     expect(screen.getByText("4,5")).toBeInTheDocument();
     expect(screen.getByText("Postulaciones")).toBeInTheDocument();
+    expect(screen.getByText("100%")).toBeInTheDocument();
+    expect(screen.getByText("Perfil completo")).toBeInTheDocument();
+    expect(screen.getByText("Tema")).toBeInTheDocument();
   });
 
   it("guarda los datos personales con PATCH /users/me/", async () => {

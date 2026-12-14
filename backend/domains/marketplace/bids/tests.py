@@ -1,9 +1,11 @@
 """Pruebas del dominio Marketplace: postulaciones y aceptacion."""
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from domains.catalog.categories.models import Category
 from domains.identity.users.models import User
+from domains.identity.verifications.models import Verification
 from domains.marketplace.requests.models import ServiceRequest
 from domains.marketplace.services.models import Service
 
@@ -13,13 +15,28 @@ from .models import Bid
 class BidFlowTests(APITestCase):
     def setUp(self):
         self.client_user = User.objects.create_user(
-            email="cliente@example.com", password="ClaveSegura123!", rol="cliente"
+            email="cliente@example.com",
+            password="ClaveSegura123!",
+            rol="cliente",
+            onboarding_completed_at=timezone.now(),
         )
         self.worker = User.objects.create_user(
-            email="worker@example.com", password="ClaveSegura123!", rol="trabajador"
+            email="worker@example.com",
+            password="ClaveSegura123!",
+            rol="trabajador",
+            onboarding_completed_at=timezone.now(),
         )
         self.other_worker = User.objects.create_user(
-            email="worker2@example.com", password="ClaveSegura123!", rol="trabajador"
+            email="worker2@example.com",
+            password="ClaveSegura123!",
+            rol="trabajador",
+            onboarding_completed_at=timezone.now(),
+        )
+        Verification.objects.create(
+            worker=self.worker,
+            document_type="ine",
+            document_number="X123",
+            status=Verification.STATUS_VERIFIED,
         )
         self.category = Category.objects.create(name="Albanileria")
         self.request = ServiceRequest.objects.create(
@@ -43,6 +60,41 @@ class BidFlowTests(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(Bid.objects.count(), 1)
+
+    def test_pending_worker_cannot_bid(self):
+        pending = User.objects.create_user(
+            email="pendiente@example.com",
+            password="ClaveSegura123!",
+            rol="trabajador",
+        )
+        self.client.force_authenticate(pending)
+        response = self.client.post(
+            "/api/v1/bids/",
+            {
+                "request": str(self.request.id),
+                "price": "1000.00",
+                "offer_description": "x",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertIn("onboarding", str(response.data).lower())
+        self.assertEqual(Bid.objects.count(), 0)
+
+    def test_unverified_worker_cannot_bid(self):
+        self.client.force_authenticate(self.other_worker)
+        response = self.client.post(
+            "/api/v1/bids/",
+            {
+                "request": str(self.request.id),
+                "price": "1000.00",
+                "offer_description": "Sin verificar",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertIn("verificacion", str(response.data).lower())
+        self.assertEqual(Bid.objects.count(), 0)
 
     def test_client_cannot_bid(self):
         self.client.force_authenticate(self.client_user)

@@ -1,4 +1,5 @@
 """Pruebas del dominio Marketplace: regla de un servicio activo por trabajador."""
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -12,10 +13,16 @@ from .models import Service
 class ActiveServiceRuleTests(APITestCase):
     def setUp(self):
         self.client_user = User.objects.create_user(
-            email="cliente@example.com", password="ClaveSegura123!", rol="cliente"
+            email="cliente@example.com",
+            password="ClaveSegura123!",
+            rol="cliente",
+            onboarding_completed_at=timezone.now(),
         )
         self.worker = User.objects.create_user(
-            email="worker@example.com", password="ClaveSegura123!", rol="trabajador"
+            email="worker@example.com",
+            password="ClaveSegura123!",
+            rol="trabajador",
+            onboarding_completed_at=timezone.now(),
         )
         self.category = Category.objects.create(name="Plomeria")
         self.request_1 = ServiceRequest.objects.create(

@@ -1,12 +1,13 @@
 """Vistas del dominio Marketplace: postulaciones y aceptacion."""
+from common.permissions import IsWorkerRole, OnboardingCompletePermission, is_admin
 from django.db import transaction
 from rest_framework import viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from common.permissions import IsWorkerRole, is_admin
+from domains.identity.verifications.models import Verification
 
 from ..requests.models import ServiceRequest
 from ..services.models import Service
@@ -21,8 +22,8 @@ class BidViewSet(viewsets.ModelViewSet):
 
     def get_permissions(self):
         if self.action in ("create",):
-            return [IsWorkerRole()]
-        return [IsAuthenticated()]
+            return [IsWorkerRole(), OnboardingCompletePermission()]
+        return [IsAuthenticated(), OnboardingCompletePermission()]
 
     def get_queryset(self):
         user = self.request.user
@@ -39,6 +40,12 @@ class BidViewSet(viewsets.ModelViewSet):
         return qs.order_by("-created_at")
 
     def perform_create(self, serializer):
+        if not Verification.objects.filter(
+            worker=self.request.user, status=Verification.STATUS_VERIFIED
+        ).exists():
+            raise PermissionDenied(
+                "Completa tu verificacion de identidad para postularte."
+            )
         if Service.objects.filter(
             worker=self.request.user, status=Service.STATUS_ASSIGNED
         ).exists():

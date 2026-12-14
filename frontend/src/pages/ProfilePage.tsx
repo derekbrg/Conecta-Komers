@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import type {
@@ -19,6 +20,15 @@ import { Dropdown } from "../components/Dropdown";
 import { ErrorState } from "../components/ErrorState";
 import { Input } from "../components/Input";
 import { Reveal } from "../components/Reveal";
+import { ThemeToggle } from "../components/ThemeToggle";
+
+const PENDING_LABELS: Record<string, string> = {
+  onboarding: "Completar tu perfil",
+  nombre: "Tu nombre y apellidos",
+  telefono: "Tu teléfono",
+  documento_enviado: "Enviar documento INE/RFC",
+  verificacion_aprobada: "Verificación aprobada",
+};
 
 const ROL_LABELS: Record<string, string> = {
   cliente: "Cliente",
@@ -46,6 +56,7 @@ function formatDate(value?: string | null): string {
 
 export function ProfilePage() {
   const { user, logout, refreshUser } = useAuth();
+  const reducedMotion = useReducedMotion();
   const navigate = useNavigate();
 
   const [profile, setProfile] = useState<User | null>(user);
@@ -297,6 +308,64 @@ export function ProfilePage() {
         <div className="mt-6 h-px w-24 bg-violet" aria-hidden="true" />
       </Reveal>
 
+      <Reveal delay={0.05}>
+        <Card className="mt-6 rounded-sheet p-5 sm:p-6">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="text-meta font-semibold uppercase tracking-[0.18em] text-violet-strong">
+                Completitud
+              </p>
+              <h2 className="mt-1 text-[1.4rem] font-semibold tracking-[-0.01em] text-ink">
+                Tu perfil está al {profile.profile_completion_percent ?? 0}%
+              </h2>
+            </div>
+            <span className="font-display text-[2rem] leading-none text-violet-strong">
+              {profile.profile_completion_percent ?? 0}%
+            </span>
+          </div>
+
+          <div
+            className="mt-4 h-2.5 overflow-hidden rounded-pill bg-violet-soft"
+            role="progressbar"
+            aria-valuenow={profile.profile_completion_percent ?? 0}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Completitud del perfil"
+          >
+            <motion.div
+              className={`h-full rounded-pill ${
+                (profile.profile_completion_percent ?? 0) >= 100
+                  ? "bg-mint"
+                  : "bg-violet"
+              }`}
+              initial={false}
+              animate={{
+                width: `${profile.profile_completion_percent ?? 0}%`,
+              }}
+              transition={{ duration: reducedMotion ? 0 : 0.6 }}
+            />
+          </div>
+
+          {(profile.profile_pending_items?.length ?? 0) > 0 ? (
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {profile.profile_pending_items?.map((item) => (
+                <li
+                  key={item}
+                  className="rounded-pill border border-line bg-surface px-3 py-1.5 text-meta font-medium text-ink-2"
+                >
+                  Falta: {PENDING_LABELS[item] ?? item}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 flex items-center gap-2 text-meta font-semibold text-ink">
+              <CheckIcon size={16} className="text-violet-strong" />
+              Perfil completo
+            </p>
+          )}
+        </Card>
+      </Reveal>
+
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-[1.05fr_0.95fr]">
         <Reveal variant="left" delay={0.08}>
           <Card className="rounded-sheet p-6 sm:p-8">
@@ -510,6 +579,26 @@ export function ProfilePage() {
               </Card>
             </Reveal>
           ) : null}
+
+          <Reveal variant="right" delay={0.22}>
+            <Card className="rounded-sheet p-6">
+              <p className="text-meta font-semibold uppercase tracking-[0.18em] text-violet-strong">
+                Apariencia
+              </p>
+              <h2 className="mt-2 text-[1.4rem] font-semibold tracking-[-0.01em] text-ink">
+                Tema
+              </h2>
+              <div className="mt-4 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-body font-medium text-ink">Modo oscuro</p>
+                  <p className="text-meta text-ink-2">
+                    Se guarda en este dispositivo.
+                  </p>
+                </div>
+                <ThemeToggle />
+              </div>
+            </Card>
+          </Reveal>
 
           <Reveal variant="right" delay={0.26}>
             <Card className="rounded-sheet p-6">

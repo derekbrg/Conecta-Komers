@@ -132,7 +132,18 @@ export function NewRequestPage() {
           <Card className="rounded-sheet p-6 sm:p-8">
             <StepProgress steps={STEPS} current={step} onStepClick={goTo} />
 
-            <form onSubmit={handleSubmit} className="mt-7">
+            <form
+              onSubmit={(event) => {
+                // Enter avanza de paso; solo el ultimo paso publica.
+                if (step === STEPS.length - 1) {
+                  void handleSubmit(event);
+                } else {
+                  event.preventDefault();
+                  handleNext();
+                }
+              }}
+              className="mt-7"
+            >
               <AnimatePresence mode="wait" custom={direction} initial={false}>
                 <motion.div
                   key={step}

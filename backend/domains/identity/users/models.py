@@ -71,6 +71,9 @@ class User(AbstractUser):
     estado = models.CharField(
         "estado", max_length=20, choices=ESTADO_CHOICES, default=ESTADO_ACTIVO
     )
+    onboarding_completed_at = models.DateTimeField(
+        "onboarding completado en", null=True, blank=True
+    )
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []

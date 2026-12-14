@@ -8,6 +8,7 @@ from rest_framework.test import APITestCase
 
 from domains.catalog.categories.models import Category
 from domains.identity.users.models import User
+from domains.identity.verifications.models import Verification
 from domains.reputation.ratings.models import Rating
 
 
@@ -40,6 +41,37 @@ class FullFlowIntegrationTests(APITestCase):
 
         client_user = User.objects.get(email="cliente@flow.com")
         worker_user = User.objects.get(email="worker@flow.com")
+
+        # 1b. Ambos completan el onboarding antes de operar el negocio
+        for account, rol, telefono in [
+            (client_user, "cliente", "5511111111"),
+            (worker_user, "trabajador", "5522222222"),
+        ]:
+            self.client.force_authenticate(account)
+            onboard = self.client.post(
+                "/api/v1/users/me/onboarding/",
+                {
+                    "rol": rol,
+                    "first_name": "Flow",
+                    "last_name": "Prueba",
+                    "telefono": telefono,
+                    "complete": True,
+                },
+                format="json",
+            )
+            self.assertEqual(onboard.status_code, status.HTTP_200_OK)
+
+        client_user.refresh_from_db()
+        worker_user.refresh_from_db()
+
+        # El trabajador cumple el gate de verificacion para postularse
+        Verification.objects.create(
+            worker=worker_user,
+            document_type="ine",
+            document_number="X123",
+            status=Verification.STATUS_VERIFIED,
+        )
+
         category = Category.objects.create(name="Plomeria Flow")
 
         # 2. Login JWT del cliente

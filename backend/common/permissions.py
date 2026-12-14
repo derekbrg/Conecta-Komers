@@ -35,6 +35,26 @@ class IsClientRole(BasePermission):
         return request.user.rol == "cliente" or is_admin(request.user)
 
 
+class OnboardingCompletePermission(BasePermission):
+    """Bloquea el negocio hasta completar el onboarding.
+
+    Los usuarios no autenticados pasan (decide `IsAuthenticated` antes);
+    los administradores siempre pasan. La whitelist de endpoints
+    permitidos con perfil incompleto es responsabilidad de *no* aplicar
+    este permiso a auth, /users/me/, onboarding ni verificaciones.
+    """
+
+    message = "Completa tu onboarding para continuar."
+
+    def has_permission(self, request, view):
+        user = getattr(request, "user", None)
+        if not user or not user.is_authenticated:
+            return True
+        if is_admin(user):
+            return True
+        return user.onboarding_completed_at is not None
+
+
 class IsWorkerRole(BasePermission):
     """Solo trabajadores (o administradores)."""
 

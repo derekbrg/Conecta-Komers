@@ -1,14 +1,13 @@
 """Vistas del dominio Marketplace: solicitudes."""
 from datetime import timedelta
 
+from common.permissions import IsClientRole, OnboardingCompletePermission, is_admin
 from django.db.models import F, Q
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-
-from common.permissions import IsClientRole, is_admin
 
 from .models import ServiceRequest
 from .serializers import ServiceRequestSerializer
@@ -23,8 +22,8 @@ class ServiceRequestViewSet(viewsets.ModelViewSet):
 
     def get_permissions(self):
         if self.action == "create":
-            return [IsClientRole()]
-        return [IsAuthenticated()]
+            return [IsClientRole(), OnboardingCompletePermission()]
+        return [IsAuthenticated(), OnboardingCompletePermission()]
 
     def get_queryset(self):
         user = self.request.user
@@ -33,8 +32,12 @@ class ServiceRequestViewSet(viewsets.ModelViewSet):
             pass
         elif user.rol == "cliente":
             qs = qs.filter(client=user)
-        else:  # trabajador: ve las que puede atender
-            qs = qs.filter(status__in=["pending", "active"])
+        else:  # trabajador: disponibles + en las que participo (cualquier estado)
+            qs = qs.filter(
+                Q(status__in=["pending", "active"])
+                | Q(bids__worker=user)
+                | Q(service__worker=user)
+            ).distinct()
 
         params = self.request.query_params
         if params.get("category"):

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { AuthShell } from "../components/AuthShell";
 import { Button } from "../components/Button";
@@ -9,7 +9,11 @@ import { Input } from "../components/Input";
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
+  const [searchParams] = useSearchParams();
+  const [identifier, setIdentifier] = useState(
+    () => searchParams.get("identifier") ?? "",
+  );
+  const existingNotice = searchParams.get("notice") === "cuenta-existente";
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -20,10 +24,10 @@ export function LoginPage() {
     setError("");
     setSubmitting(true);
     try {
-      await login(email, password);
+      await login(identifier, password);
       navigate("/requests", { replace: true });
     } catch {
-      setError("Credenciales inválidas. Revisa tu email y contraseña.");
+      setError("Credenciales inválidas. Revisa tus datos e intenta de nuevo.");
     } finally {
       setSubmitting(false);
     }
@@ -37,13 +41,22 @@ export function LoginPage() {
       panelTitle="Todo comienza con una conexión."
       panelBody="Inicia sesión para publicar solicitudes, recibir propuestas y dar seguimiento a cada servicio, del primer mensaje a la calificación final."
     >
+      {existingNotice ? (
+        <p
+          role="status"
+          className="mb-4 rounded-input border border-mint bg-mint-soft/60 px-3 py-2.5 text-meta font-medium text-ink"
+        >
+          Este identificador ya tiene una cuenta. Inicia sesión.
+        </p>
+      ) : null}
       <form onSubmit={handleSubmit}>
         <Input
-          label="Email"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          label="Email o teléfono"
+          type="text"
+          autoComplete="username"
+          placeholder="tu@correo.com o tu celular"
+          value={identifier}
+          onChange={(e) => setIdentifier(e.target.value)}
           required
         />
         <Input

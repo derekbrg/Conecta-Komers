@@ -8,7 +8,9 @@ import {
   useReducedMotion,
   useScroll,
 } from "motion/react";
+import type { User } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
+import { isOnboardingPending } from "../auth/onboarding";
 import { BrandedLoader } from "./BrandedLoader";
 import { Button, ButtonLink } from "./Button";
 import { Logo } from "./Logo";
@@ -105,6 +107,29 @@ function useActiveLandingSection(enabled: boolean) {
   return [active, setActive] as const;
 }
 
+const ROL_LABELS: Record<string, string> = {
+  cliente: "Cliente",
+  trabajador: "Trabajador",
+  admin: "Administrador",
+};
+
+function RoleBadge({
+  user,
+  className = "",
+}: {
+  user: User;
+  className?: string;
+}) {
+  const pending = isOnboardingPending(user);
+  return (
+    <span
+      className={`inline-flex items-center whitespace-nowrap rounded-pill px-3 py-1 text-meta font-semibold ${pending ? "bg-warning/15 text-warning" : "bg-violet-soft text-violet-strong"} ${className}`}
+    >
+      {pending ? "Perfil incompleto" : (ROL_LABELS[user.rol] ?? user.rol)}
+    </span>
+  );
+}
+
 export function Layout({ children }: { children: ReactNode }) {
   const { user, logout, loading, busyLabel } = useAuth();
   const navigate = useNavigate();
@@ -162,7 +187,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </motion.div>
 
           <motion.div
-            className="hidden justify-center md:flex"
+            className="flex justify-center"
             initial={reduced || !isLanding ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{
@@ -172,7 +197,9 @@ export function Layout({ children }: { children: ReactNode }) {
             }}
           >
             {user ? (
-              <nav className="flex items-center gap-1">
+              <>
+                <RoleBadge user={user} className="md:hidden" />
+                <nav className="hidden items-center gap-1 md:flex">
                 <NavLink to="/requests" className={linkClass} end>
                   Inicio
                 </NavLink>
@@ -186,9 +213,10 @@ export function Layout({ children }: { children: ReactNode }) {
                     Administración
                   </NavLink>
                 ) : null}
-              </nav>
+                </nav>
+              </>
             ) : isLanding ? (
-              <nav className="flex items-center gap-7" aria-label="Secciones">
+              <nav className="hidden items-center gap-7 md:flex" aria-label="Secciones">
                 {LANDING_LINKS.map((link) => {
                   const section = link.href.slice(1);
                   const active = activeSection === section;
@@ -231,10 +259,11 @@ export function Layout({ children }: { children: ReactNode }) {
               ease: EASE_OUT,
             }}
           >
-            <ThemeToggle />
+            {isLanding ? <ThemeToggle /> : null}
 
             {user ? (
               <>
+                <RoleBadge user={user} className="hidden md:inline-flex" />
                 <Link
                   to="/profile"
                   aria-label="Tu perfil"

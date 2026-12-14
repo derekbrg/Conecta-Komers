@@ -1,9 +1,8 @@
 """Vistas del dominio Reputacion: calificaciones."""
+from common.permissions import OnboardingCompletePermission, is_admin
 from django.db.models import Q
 from rest_framework import mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
-
-from common.permissions import is_admin
 
 from .models import Rating
 from .serializers import RatingSerializer
@@ -13,7 +12,7 @@ class RatingViewSet(
     mixins.CreateModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet
 ):
     serializer_class = RatingSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, OnboardingCompletePermission]
     queryset = Rating.objects.all()
 
     def get_queryset(self):

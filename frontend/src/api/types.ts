@@ -9,6 +9,9 @@ export interface User {
   first_name: string;
   last_name: string;
   date_joined?: string;
+  onboarding_completed_at?: string | null;
+  profile_completion_percent?: number;
+  profile_pending_items?: string[];
 }
 
 export interface Verification {

@@ -1,11 +1,10 @@
 """Vistas del dominio Identidad: verificacion de trabajadores."""
+from common.permissions import IsAdminRole, IsWorkerRole, is_admin
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-
-from common.permissions import IsAdminRole, IsWorkerRole, is_admin
 
 from .models import Verification
 from .serializers import VerificationSerializer

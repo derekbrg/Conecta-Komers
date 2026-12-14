@@ -33,11 +33,42 @@ describe("LoginPage", () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByLabelText("Email"), "a@b.com");
+    await user.type(screen.getByLabelText("Email o teléfono"), "a@b.com");
     await user.type(screen.getByLabelText("Contraseña"), "Secreta123!");
     await user.click(screen.getByRole("button", { name: "Entrar" }));
 
     expect(mocks.login).toHaveBeenCalledWith("a@b.com", "Secreta123!");
+  });
+
+  it("también envía el teléfono como identificador", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText("Email o teléfono"), "5555555555");
+    await user.type(screen.getByLabelText("Contraseña"), "Secreta123!");
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(mocks.login).toHaveBeenCalledWith("5555555555", "Secreta123!");
+  });
+
+  it("precarga el identificador y avisa si viene de un duplicado", async () => {
+    render(
+      <MemoryRouter
+        initialEntries={["/login?identifier=ana%40example.com&notice=cuenta-existente"]}
+      >
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    const input = await screen.findByLabelText("Email o teléfono");
+    expect((input as HTMLInputElement).value).toBe("ana@example.com");
+    expect(
+      screen.getByText("Este identificador ya tiene una cuenta. Inicia sesión."),
+    ).toBeInTheDocument();
   });
 
   it("muestra Google y avisa si no está configurado", async () => {

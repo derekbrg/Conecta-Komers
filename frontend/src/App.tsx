@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import type { ReactNode } from "react";
 import { useAuth } from "./auth/AuthContext";
+import { isOnboardingPending } from "./auth/onboarding";
 import { BrandedLoader } from "./components/BrandedLoader";
 import { Layout } from "./components/Layout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
@@ -8,6 +9,7 @@ import { AdminPage } from "./pages/AdminPage";
 import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NewRequestPage } from "./pages/NewRequestPage";
+import { OnboardingPage } from "./pages/OnboardingPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { RequestDetailPage } from "./pages/RequestDetailPage";
@@ -16,8 +18,23 @@ import { RequestsPage } from "./pages/RequestsPage";
 function PublicOnly({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) return <BrandedLoader label="Cargando tu espacio" />;
-  if (user) return <Navigate to="/requests" replace />;
+  if (user) {
+    return (
+      <Navigate
+        to={isOnboardingPending(user) ? "/onboarding" : "/requests"}
+        replace
+      />
+    );
+  }
   return <>{children}</>;
+}
+
+function OnboardingRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return <BrandedLoader label="Cargando tu espacio" />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (!isOnboardingPending(user)) return <Navigate to="/requests" replace />;
+  return <OnboardingPage />;
 }
 
 function AdminOnly({ children }: { children: ReactNode }) {
@@ -29,7 +46,14 @@ function AdminOnly({ children }: { children: ReactNode }) {
 function LandingRoute() {
   const { user, loading } = useAuth();
   if (loading) return <BrandedLoader label="Cargando tu espacio" />;
-  if (user) return <Navigate to="/requests" replace />;
+  if (user) {
+    return (
+      <Navigate
+        to={isOnboardingPending(user) ? "/onboarding" : "/requests"}
+        replace
+      />
+    );
+  }
   return <LandingPage />;
 }
 
@@ -54,6 +78,7 @@ export default function App() {
             </PublicOnly>
           }
         />
+        <Route path="/onboarding" element={<OnboardingRoute />} />
         <Route
           path="/profile"
           element={

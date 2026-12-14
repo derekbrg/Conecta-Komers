@@ -1,12 +1,11 @@
 """Vistas del dominio Marketplace: asignacion y ciclo de vida del servicio."""
+from common.permissions import IsClientRole, OnboardingCompletePermission, is_admin
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-
-from common.permissions import IsClientRole, is_admin
 
 from ..requests.models import ServiceRequest
 from .models import Service
@@ -20,8 +19,8 @@ class ServiceViewSet(viewsets.ModelViewSet):
 
     def get_permissions(self):
         if self.action == "create":
-            return [IsClientRole()]
-        return [IsAuthenticated()]
+            return [IsClientRole(), OnboardingCompletePermission()]
+        return [IsAuthenticated(), OnboardingCompletePermission()]
 
     def get_queryset(self):
         user = self.request.user

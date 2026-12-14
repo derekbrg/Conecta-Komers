@@ -25,7 +25,7 @@ interface AuthContextValue {
   loading: boolean;
   /** Etiqueta del proceso en curso (login, registro…); null si no hay ninguno. */
   busyLabel: string | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (identifier: string, password: string) => Promise<void>;
   loginWithGoogle: (idToken: string, rol?: "cliente" | "trabajador") => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => Promise<void>;
@@ -57,11 +57,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return me.data;
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (identifier: string, password: string) => {
     setBusyLabel("Iniciando sesión");
     try {
       const { data } = await api.post<TokenPair>("/auth/jwt/create/", {
-        email,
+        identifier,
         password,
       });
       storeTokens(data);
