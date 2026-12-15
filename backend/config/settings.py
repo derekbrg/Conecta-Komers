@@ -119,6 +119,13 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+# Verificacion de identidad: cifrado de campos sensibles y pepper de hashes
+VERIFICATION_ENCRYPTION_KEY = os.getenv("VERIFICATION_ENCRYPTION_KEY", "")
+VERIFICATION_HASH_PEPPER = os.getenv("VERIFICATION_HASH_PEPPER", "")
+FACE_MODELS_DIR = os.getenv(
+    "FACE_MODELS_DIR", str(BASE_DIR / "face_models")
+)
+
 # Internacionalizacion (Mexico)
 LANGUAGE_CODE = "es-mx"
 TIME_ZONE = "America/Mexico_City"

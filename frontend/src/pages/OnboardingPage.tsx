@@ -7,7 +7,10 @@ import { AuthShell } from "../components/AuthShell";
 import { BrandedLoader } from "../components/BrandedLoader";
 import { Button } from "../components/Button";
 import { CheckIcon } from "../components/CheckIcon";
-import { Dropdown } from "../components/Dropdown";
+import {
+  DocumentCapture,
+  type CapturedDocuments,
+} from "../components/DocumentCapture";
 import { Input } from "../components/Input";
 import { EASE_OUT } from "../components/motion/tokens";
 import { StepProgress } from "../components/StepProgress";
@@ -44,9 +47,14 @@ export function OnboardingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [savingProgress, setSavingProgress] = useState(false);
 
-  const [docType, setDocType] = useState("ine");
-  const [docNumber, setDocNumber] = useState("");
-  const [docFile, setDocFile] = useState<File | null>(null);
+  const [captures, setCaptures] = useState<CapturedDocuments>({
+    front: null,
+    back: null,
+    selfie: null,
+    captureMode: "upload",
+    livenessPassed: null,
+  });
+  const [consentAccepted, setConsentAccepted] = useState(false);
 
   const isAdmin = user?.rol === "admin";
   const isWorker = !isAdmin && rol === "trabajador";
@@ -126,17 +134,33 @@ export function OnboardingPage() {
 
   async function finish(sendDocuments: boolean) {
     setError("");
-    if (sendDocuments && !docNumber.trim()) {
-      setError("Escribe el número de documento o elige Omitir por ahora.");
+    if (sendDocuments && !consentAccepted) {
+      setError("Acepta el aviso de privacidad para enviar tus documentos.");
+      return;
+    }
+    if (
+      sendDocuments &&
+      !(captures.front && captures.back && captures.selfie)
+    ) {
+      setError(
+        "Completa el anverso, el reverso y la selfie, o elige Omitir por ahora.",
+      );
       return;
     }
     setSubmitting(true);
     try {
       if (sendDocuments) {
         const payload = new FormData();
-        payload.append("document_type", docType);
-        payload.append("document_number", docNumber.trim());
-        if (docFile) payload.append("document_photo", docFile);
+        payload.append("document_type", "ine");
+        payload.append("document_front", captures.front as File);
+        payload.append("document_back", captures.back as File);
+        payload.append("selfie_image", captures.selfie as File);
+        payload.append("capture_mode", captures.captureMode);
+        payload.append(
+          "liveness_passed",
+          String(captures.livenessPassed ?? false),
+        );
+        payload.append("consent_accepted", "true");
         await api.post("/verifications/", payload, {
           headers: { "Content-Type": "multipart/form-data" },
         });
@@ -197,7 +221,7 @@ export function OnboardingPage() {
             // Enter avanza de paso; solo el ultimo paso finaliza.
             if (step === 2) {
               event.preventDefault();
-              void finish(!!docNumber.trim());
+              void finish(true);
             } else if (step === steps.length - 1) {
               void handleSubmit(event);
             } else if (step === 0) {
@@ -311,39 +335,15 @@ export function OnboardingPage() {
                     Opcional por ahora: puedes explorar las solicitudes, pero
                     necesitarás la verificación aprobada para postularte.
                   </p>
-                  <div className="mt-5 space-y-4">
-                    <Dropdown
-                      id="onboarding-doc-type"
-                      label="Tipo de documento"
-                      value={docType}
-                      options={[
-                        { value: "ine", label: "INE" },
-                        { value: "rfc", label: "RFC" },
-                      ]}
-                      onChange={setDocType}
-                    />
-                    <Input
-                      label="Número de documento"
-                      value={docNumber}
-                      onChange={(e) => setDocNumber(e.target.value)}
-                      placeholder={
-                        docType === "ine" ? "Ej. ABC1234567890" : "Ej. ABCD123456XYZ"
+                  <div className="mt-5">
+                    <DocumentCapture
+                      value={captures}
+                      onChange={(patch) =>
+                        setCaptures((prev) => ({ ...prev, ...patch }))
                       }
+                      consentAccepted={consentAccepted}
+                      onConsentChange={setConsentAccepted}
                     />
-                    <div>
-                      <label className="label" htmlFor="onboarding-doc-photo">
-                        Foto del documento
-                      </label>
-                      <input
-                        id="onboarding-doc-photo"
-                        type="file"
-                        accept="image/*,.pdf"
-                        className="field file:mr-3 file:rounded-pill file:border-0 file:bg-violet-soft file:px-3 file:py-1 file:text-meta file:font-semibold file:text-violet-strong"
-                        onChange={(e) =>
-                          setDocFile(e.target.files?.[0] ?? null)
-                        }
-                      />
-                    </div>
                   </div>
                 </div>
               ) : null}

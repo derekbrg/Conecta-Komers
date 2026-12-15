@@ -16,7 +16,10 @@ import { BrandedLoader } from "../components/BrandedLoader";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { CheckIcon } from "../components/CheckIcon";
-import { Dropdown } from "../components/Dropdown";
+import {
+  DocumentCapture,
+  type CapturedDocuments,
+} from "../components/DocumentCapture";
 import { ErrorState } from "../components/ErrorState";
 import { Input } from "../components/Input";
 import { Reveal } from "../components/Reveal";
@@ -81,9 +84,14 @@ export function ProfilePage() {
   const [saved, setSaved] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const [docType, setDocType] = useState("ine");
-  const [docNumber, setDocNumber] = useState("");
-  const [docFile, setDocFile] = useState<File | null>(null);
+  const [captures, setCaptures] = useState<CapturedDocuments>({
+    front: null,
+    back: null,
+    selfie: null,
+    captureMode: "upload",
+    livenessPassed: null,
+  });
+  const [consentAccepted, setConsentAccepted] = useState(false);
   const [verifError, setVerifError] = useState("");
   const [verifSent, setVerifSent] = useState(false);
   const [sendingVerif, setSendingVerif] = useState(false);
@@ -233,16 +241,27 @@ export function ProfilePage() {
     event.preventDefault();
     setVerifError("");
     setVerifSent(false);
-    if (!docNumber.trim()) {
-      setVerifError("Escribe el número de documento.");
+    if (!consentAccepted) {
+      setVerifError("Acepta el aviso de privacidad para enviar tus documentos.");
+      return;
+    }
+    if (!(captures.front && captures.back && captures.selfie)) {
+      setVerifError("Completa el anverso, el reverso y la selfie de tu INE.");
       return;
     }
     setSendingVerif(true);
     try {
       const payload = new FormData();
-      payload.append("document_type", docType);
-      payload.append("document_number", docNumber.trim());
-      if (docFile) payload.append("document_photo", docFile);
+      payload.append("document_type", "ine");
+      payload.append("document_front", captures.front);
+      payload.append("document_back", captures.back);
+      payload.append("selfie_image", captures.selfie);
+      payload.append("capture_mode", captures.captureMode);
+      payload.append(
+        "liveness_passed",
+        String(captures.livenessPassed ?? false),
+      );
+      payload.append("consent_accepted", "true");
       const response = await api.post<Verification>(
         "/verifications/",
         payload,
@@ -250,10 +269,18 @@ export function ProfilePage() {
       );
       setVerification(response.data);
       setVerifSent(true);
-      setDocNumber("");
-      setDocFile(null);
+      setCaptures({
+        front: null,
+        back: null,
+        selfie: null,
+        captureMode: "upload",
+        livenessPassed: null,
+      });
+      setConsentAccepted(false);
     } catch {
-      setVerifError("No se pudo enviar la verificación. Intenta de nuevo.");
+      setVerifError(
+        "No se pudo enviar la verificación. Revisa que las capturas sean nítidas e intenta de nuevo.",
+      );
     } finally {
       setSendingVerif(false);
     }
@@ -513,38 +540,14 @@ export function ProfilePage() {
                     )}
 
                     <form onSubmit={handleSendVerification} className="mt-5">
-                      <Dropdown
-                        id="verification-doc-type"
-                        label="Tipo de documento"
-                        value={docType}
-                        options={[
-                          { value: "ine", label: "INE" },
-                          { value: "rfc", label: "RFC" },
-                        ]}
-                        onChange={setDocType}
+                      <DocumentCapture
+                        value={captures}
+                        onChange={(patch) =>
+                          setCaptures((prev) => ({ ...prev, ...patch }))
+                        }
+                        consentAccepted={consentAccepted}
+                        onConsentChange={setConsentAccepted}
                       />
-                      <div className="mt-4">
-                        <Input
-                          label="Número de documento"
-                          value={docNumber}
-                          onChange={(e) => setDocNumber(e.target.value)}
-                          placeholder={docType === "ine" ? "Ej. ABC1234567890" : "Ej. ABCD123456XYZ"}
-                        />
-                      </div>
-                      <div className="mb-4">
-                        <label className="label" htmlFor="verification-photo">
-                          Foto del documento
-                        </label>
-                        <input
-                          id="verification-photo"
-                          type="file"
-                          accept="image/*,.pdf"
-                          className="field file:mr-3 file:rounded-pill file:border-0 file:bg-violet-soft file:px-3 file:py-1 file:text-meta file:font-semibold file:text-violet-strong"
-                          onChange={(e) =>
-                            setDocFile(e.target.files?.[0] ?? null)
-                          }
-                        />
-                      </div>
 
                       {verifError ? (
                         <p

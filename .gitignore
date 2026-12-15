@@ -38,3 +38,5 @@ htmlcov/
 # Node
 node_modules/
 frontend/dist/
+# Modelos faciales descargados en despliegue (no versionar)
+backend/face_models/
